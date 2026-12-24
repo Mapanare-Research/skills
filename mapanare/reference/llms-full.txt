@@ -1,1573 +1,2287 @@
-# Mapanare — Complete Documentation
-
-> Mapanare is the first AI-native compiled programming language. Agents, signals, streams, and tensors are built-in language primitives — not libraries. Compiles to Python or native binaries via LLVM.
-
-Website: https://mapanare.dev
-GitHub: https://github.com/Mapanare-Research/Mapanare
-Discord: https://discord.gg/5hpGBm3WXf
-License: MIT
-Author: Juan Denis — https://juandenis.com
-File Extension: .mn
+# Mapanare 5.63.0 documentation
 
 ---
 
-## Table of Contents
+Source: https://mapanare.dev/docs
 
-1. Overview
-2. Getting Started
-3. Variables & Mutability
-4. Functions & Lambdas
-5. Control Flow
-6. Structs & Enums
-7. Type System
-8. Error Handling
-9. Operators
-10. Modules & Imports
-11. Decorators
-12. Agents
-13. Signals
-14. Streams
-15. Tensors
-16. Pipes
-17. CLI Reference
-18. Standard Library
-19. Benchmarks
-20. Design Principles
+# Documentation
 
----
+Mapanare is a compiled language with agents, signals, streams and tensors built in.
 
-# 1. Overview
-
-Mapanare is a compiled programming language where agents, signals, streams, and tensors are first-class language primitives — not libraries. It's designed for a world where AI writes and orchestrates code, not just humans.
-
-The language compiles two ways: to readable Python (accessing the full Python ecosystem) or to native binaries via LLVM for production performance up to 63x faster than Python.
-
-No OOP. No classes. No inheritance. Mapanare uses structs, enums, and pattern matching — algebraic data types that AI models generate more reliably.
-
-### Hello, Mapanare
-
-```mn
-// hello.mn
+```
 print("Hello, Mapanare!")
 ```
 
-Top-level statements are automatically wrapped in a main function by the compiler.
+That is a whole program. Save it and run `mnc run hello.mn`. If you don't have mnc yet, start with [getting started](https://mapanare.dev/docs/getting-started).
 
-### Design Principles
+## What to expect
 
-1. **AI-native primitives** — agents, signals, streams, tensors are language constructs
-2. **Always compiled** — transpiler to Python, LLVM for native
-3. **Familiar syntax** — draws from Rust, TypeScript, and Python
-4. **Type-safe with inference** — types where they clarify, inference elsewhere
-5. **No OOP** — structs, enums, and pattern matching instead
-6. **Concurrency via agents** — no raw threads, no shared mutable state
+- Blocks are indented, as in Python. Types are static and mostly inferred.
+- There are no classes. You use structs, enums and pattern matching.
+- Agents don't share memory. They send each other typed messages.
+- Programs compile to native code through LLVM, or to WebAssembly.
+
+## Primitives
+
+[Agents](https://mapanare.dev/docs/agents)
+
+Workers that talk through typed channels
+
+[Signals](https://mapanare.dev/docs/signals)
+
+Values that recompute when their inputs change
+
+[Streams](https://mapanare.dev/docs/streams)
+
+Pipelines of map, filter and fold
+
+[Tensors](https://mapanare.dev/docs/tensors)
+
+Arrays of numbers with a shape
+
+[Pipes](https://mapanare.dev/docs/pipes)
+
+Passing a value through a chain of steps
+
+## Language
+
+[Variables](https://mapanare.dev/docs/variables)
+
+let, let mut and type inference
+
+[Functions](https://mapanare.dev/docs/functions)
+
+Named functions, lambdas and generics
+
+[Control flow](https://mapanare.dev/docs/control-flow)
+
+if, loops and match
+
+[Structs and enums](https://mapanare.dev/docs/structs-enums)
+
+How you describe data, since there are no classes
+
+[Type system](https://mapanare.dev/docs/type-system)
+
+What the compiler infers and what it checks
+
+[Error handling](https://mapanare.dev/docs/error-handling)
+
+Result, Option and the ? operator
+
+[Traits](https://mapanare.dev/docs/traits)
+
+Behavior shared between types
+
+[Modules](https://mapanare.dev/docs/modules)
+
+Splitting a program into files
+
+[Operators](https://mapanare.dev/docs/operators)
+
+The full list, with precedence
+
+[Decorators](https://mapanare.dev/docs/decorators)
+
+Annotations for tests, contracts and GPU code
+
+## Tools and targets
+
+[Command line](https://mapanare.dev/docs/cli)
+
+Every command and flag
+
+[Standard library](https://mapanare.dev/docs/standard-library)
+
+Modules that ship with the compiler
+
+[Package manager](https://mapanare.dev/docs/package-manager)
+
+Installing and publishing
+
+[Compilation targets](https://mapanare.dev/docs/targets)
+
+Platforms you can build for
+
+[GPU](https://mapanare.dev/docs/gpu)
+
+CUDA and Vulkan
+
+[WebAssembly](https://mapanare.dev/docs/webassembly)
+
+Running in a browser or under WASI
+
+[Mobile](https://mapanare.dev/docs/mobile)
+
+iOS and Android
 
 ---
 
-# 2. Getting Started
+Source: https://mapanare.dev/docs/getting-started
 
-### Installation
+# Getting started
 
-**pip (all platforms)**
-```bash
-pip install mapanare
+Install the compiler, run a program and send a message to your first agent.
+
+## Install the compiler
+
+`curl -fsSL https://mapanare.dev/install | bash`
+
+Open a new terminal and run `mnc version`. If that prints a version, you're set. The [download page](https://mapanare.dev/download) has other ways to install.
+
+## Run a program
+
 ```
-
-**Linux / macOS**
-```bash
-curl -fsSL https://mapanare.dev/install | bash
-```
-
-**Windows (PowerShell)**
-```powershell
-irm https://mapanare.dev/install.ps1 | iex
-```
-
-### Your First Program
-
-Create a file called `hello.mn`:
-
-```mn
-// hello.mn
-fn main() {
+fn main():
     print("Hello, Mapanare!")
-}
 ```
 
-Run it:
-```bash
-mapanare run hello.mn
+```
+mnc run hello.mn
 ```
 
-### Your First Agent
+`mnc run` compiles the file and starts it. Use `mnc build hello.mn` when you want a binary to keep, and `mnc check hello.mn` when you only want the errors.
 
-Agents are concurrent actors with typed input/output channels:
+## Write an agent
 
-```mn
-// greeter.mn
-agent Greeter {
+An agent runs on its own and talks through typed channels. This one takes a name and answers with a greeting.
+
+```
+agent Greeter:
     input name: String
     output greeting: String
 
-    fn handle(name: String) -> String {
+    fn handle(name: String) -> String:
         return "Hello, " + name + "!"
-    }
-}
 
-fn main() {
+fn main():
     let greeter = spawn Greeter()
     greeter.name <- "World"
     let result = sync greeter.greeting
     print(result)  // Hello, World!
-}
 ```
 
-Key concepts:
-- `agent` defines a concurrent actor
-- `spawn` creates an instance
-- `<-` sends a message
-- `sync` waits for output
+- `spawn` starts the agent.
+- `<-` sends it a message and moves on.
+- `sync` waits for the answer.
 
-### Compilation Modes
+Try sending a number instead of a name. The compiler stops you before anything runs. More on this in [agents](https://mapanare.dev/docs/agents).
 
-**Python Transpiler** — Emits readable Python. Access the entire Python ecosystem.
-```bash
-mapanare compile hello.mn
+## Set up your editor
+
+Search for `mapanare` in the VS Code extension marketplace. The extension gives you highlighting, errors as you type, hover types and go to definition. Other editors can use `mnc lsp`, which speaks the language server protocol.
+
+## Teach your coding agent
+
+Mapanare is new, so most models haven't seen much of it. The skill gives yours the syntax and the common mistakes.
+
 ```
-
-**LLVM Native** — Compiles to native binaries via LLVM IR. Up to 63x faster than Python.
-```bash
-mapanare build hello.mn
-```
-
-### Editor Support
-
-Install the official VS Code extension for syntax highlighting, snippets, and full LSP support (hover, go-to-definition, diagnostics, autocomplete). Search for `mapanare` in the VS Code Extensions marketplace.
-
-### Project Structure
-
-```bash
-mapanare init my-project
-```
-
-Creates:
-```
-my_project/
-  mapanare.toml     # project config & dependencies
-  src/
-    main.mn         # entry point
-  tests/
-    test_utils.mn
+npx skills add Mapanare-Research/skills
 ```
 
 ---
 
-# 3. Variables & Mutability
+Source: https://mapanare.dev/docs/variables
 
-### Let Bindings
+# Variables and mutability
 
-Variables are declared with `let` and are immutable by default. The type is inferred from the right-hand side when not annotated.
+Names are fixed unless you say otherwise, and the compiler works out most types.
 
-```mn
-let x = 42              // inferred as Int
-let name = "Mapanare"   // inferred as String
-let pi: Float = 3.14159 // explicitly annotated
+## Name a value
+
+Use `let` for a value that stays the same and `let mut` for one that changes.
+
+```
+fn main():
+    let name = "Ana"
+    let mut visits = 0
+
+    visits += 1
+    visits += 1
+    print("${name} came by ${visits} times")  // Ana came by 2 times
 ```
 
-### Mutability
+Changing a plain `let` is a compile error, so you find out before the program runs.
 
-Add `mut` to allow reassignment. Immutable is the default to encourage safer, more predictable code.
-
-```mn
-let mut count = 0
-count = count + 1
-count += 10
-
-let frozen = 100
-// frozen = 200  // compile error: cannot assign to immutable variable
+```
+fn main():
+    let limit = 100
+    limit = 200  // error: Cannot assign to immutable variable 'limit'
 ```
 
-### Type Inference
+## Say the type when it helps
 
-The compiler infers types from literals, function return types, and expressions. You only need explicit annotations on function parameters and return types.
+The compiler infers types from the first value. Add one after the name when the value is empty or when you want the reader to see it.
 
-```mn
-let a = 42                // Int
-let b = 3.14              // Float
-let c = true              // Bool
-let d = 'x'               // Char
-let e = "hello"           // String
-let f = [1, 2, 3]         // List<Int>
-let g: Option<Int> = none // annotation needed (none is ambiguous)
+```
+fn main():
+    let price: Float = 4.5
+    let mut queue: List<String> = []
+
+    queue.push("first")
+    print(len(queue))  // 1
+    print("costs ${price}")  // costs 4.5
 ```
 
-### Compound Assignment
+Mapanare never mixes number types for you. `let pi: Float = 3` is an error, and so is `2 * 1.5`. Write `3.0`, or convert with `float(n)`, `int(x)` or `str(n)`.
 
-| Operator | Equivalent |
-|----------|-----------|
-| `x += y` | `x = x + y` |
-| `x -= y` | `x = x - y` |
-| `x *= y` | `x = x * y` |
-| `x /= y` | `x = x / y` |
+## Write numbers and text
 
-### Numeric Literals
+```
+fn main():
+    let people = 1_000_000
+    let mask = 0xFF
+    let flags = 0b1010_0101
+    let tiny = 1.5e-3
+    print(mask)  // 255
+    print(flags)  // 165
 
-Integers support multiple bases and underscores as visual separators:
+    let city = "Caracas"
+    print(len(city))  // 7
+    print(city[0])  // C
+    print(city.to_upper())  // CARACAS
+    print("2 + 2 = ${2 + 2}")  // 2 + 2 = 4
+```
 
-```mn
-let decimal = 1_000_000
-let hex     = 0xFF
-let binary  = 0b1010_0101
-let octal   = 0o777
-let sci     = 1.5e10
+Put any expression inside `${}`. Printing a `Float` on its own shows six decimals, and inside `${}` it shows only what it needs.
+
+- Check text with `contains`, `starts_with`, `ends_with` and `find`.
+- Change it with `trim`, `to_upper`, `to_lower`, `replace` and `substr(start, length)`. Each returns new text.
+- Take it apart with `split` and put it back with `", ".join(parts)`.
+
+## Keep a list or a map
+
+```
+fn main():
+    let mut scores = [8, 5, 9]
+    scores.push(7)
+    scores[1] = 6
+    print(scores[1])  // 6
+    print(len(scores))  // 4
+
+    let mut ages = #{"Ana": 30, "Luis": 25}
+    ages["Eva"] = 41
+    print(ages["Eva"])  // 41
+    print(ages.contains("Pedro"))  // false
+```
+
+Reading past the end of a list, or a key that isn't in the map, stops the program with a message. Check `len` or `contains` first when you aren't sure.
+
+## Copy a list, share a map
+
+Assigning a list or a struct to a new name gives you your own copy. A map is shared: both names point to the same one, so a change shows up in both.
+
+```
+fn main():
+    let morning = ["coffee"]
+    let mut evening = morning
+    evening.push("tea")
+    print(len(morning))  // 1
+    print(len(evening))  // 2
+
+    let prices = #{"coffee": 4}
+    let mut menu = prices
+    menu["tea"] = 3
+    print(len(prices))  // 2
+```
+
+## Name a constant
+
+Put values the whole file uses at the top level with `const`.
+
+```
+const MAX_RETRIES: Int = 3
+
+fn main():
+    for attempt in 1..=MAX_RETRIES:
+        print("try ${attempt}")  // try 1
 ```
 
 ---
 
-# 4. Functions & Lambdas
+Source: https://mapanare.dev/docs/functions
 
-### Function Definitions
+# Functions and lambdas
 
-Functions are declared with `fn`. Parameter types and the return type are always annotated. If the return type is omitted, it defaults to `Void`.
+Named functions, short ones on a single line, and functions you pass around as values.
 
-```mn
-fn greet(name: String) {
-    print("Hello, " + name)
-}
+## Define a function
 
-fn add(a: Int, b: Int) -> Int {
+Every parameter needs a type. The type after `->` is what the function returns, and you leave it out when it returns nothing.
+
+```
+fn add(a: Int, b: Int) -> Int:
     return a + b
-}
+
+fn greet(name: String):
+    print("Hello, " + name)
+
+fn main():
+    greet("Ana")  // Hello, Ana
+    print(add(2, 3))  // 5
 ```
 
-### Visibility
+A function that only computes one thing fits on a line.
 
-Functions are private by default. Use `pub` to make them accessible from other modules:
+```
+fn square(x: Int) -> Int = x * x
 
-```mn
-pub fn public_api(x: Int) -> Int {
-    return helper(x) + 1
-}
+fn main():
+    print(square(12))  // 144
+```
 
-fn helper(x: Int) -> Int {
+## Start in main
+
+A program starts in `fn main()`. A small script can skip it and put its statements at the top level, but one file can't do both.
+
+## Write one function for many types
+
+Name the types in angle brackets. Add a [trait](https://mapanare.dev/docs/traits) after the colon when the function needs them to support something, such as comparison with `Ord`.
+
+```
+fn larger<T: Ord>(a: T, b: T) -> T:
+    if a > b:
+        return a
+    return b
+
+fn main():
+    print(larger(3, 8))  // 8
+    print(larger("arepa", "cachapa"))  // cachapa
+```
+
+## Pass a function
+
+A function type looks like `fn(Int) -> Int`. You can pass a named function or a lambda, which is a small function you write in place with `=>`.
+
+```
+fn twice(f: fn(Int) -> Int, x: Int) -> Int:
+    return f(f(x))
+
+fn add_three(x: Int) -> Int:
+    return x + 3
+
+fn main():
+    print(twice(add_three, 10))  // 16
+    print(twice(x => x * 2, 10))  // 40
+
+    let bonus = 5
+    let with_bonus = x => x + bonus
+    print(with_bonus(20))  // 25
+```
+
+- A lambda is a single expression. Use a named function for anything longer.
+- Give a lambda with two parameters a type when you store it: `let add: fn(Int, Int) -> Int = (a, b) => a + b`.
+- A lambda can use names from the function around it, as `with_bonus` does. You can't return one that does.
+
+## Change a list from inside a function
+
+Setting an element of a list you were passed changes the caller's list. Adding to it changes only your copy, so return the new list when it grows.
+
+```
+fn mark_done(tasks: List<String>, i: Int):
+    tasks[i] = "done"
+
+fn with_task(tasks: List<String>, name: String) -> List<String>:
+    let mut longer = tasks
+    longer.push(name)
+    return longer
+
+fn main():
+    let mut tasks = ["sweep", "cook"]
+    mark_done(tasks, 0)
+    print(tasks[0])  // done
+
+    tasks = with_task(tasks, "shop")
+    print(len(tasks))  // 3
+```
+
+## Chain calls
+
+`x |> f` means `f(x)`. It reads in the order things happen, which helps once there are several steps. See [pipes](https://mapanare.dev/docs/pipes).
+
+---
+
+Source: https://mapanare.dev/docs/control-flow
+
+# Control flow
+
+Choosing, looping and matching. Blocks open with a colon and are indented.
+
+## Choose with if
+
+```
+fn main():
+    let score = 85
+
+    if score >= 90:
+        print("excellent")
+    else if score >= 70:
+        print("good")  // good
+    else:
+        print("try again")
+```
+
+An `if` can also give you a value. This form uses braces.
+
+```
+fn main():
+    let seats = 3
+    let label = if seats > 0 { "open" } else { "full" }
+    print(label)  // open
+
+    let age = 12
+    print(0 < age < 18)  // true
+```
+
+## Repeat with for and while
+
+```
+fn main():
+    for i in 0..3:
+        print(i)  // 0
+
+    for name in ["Ana", "Luis"]:
+        print("Hola, " + name)  // Hola, Ana
+
+    let mut left = 10
+    while left > 0:
+        left -= 4
+    print(left)  // -2
+```
+
+- `0..3` stops before 3. `1..=3` includes it.
+- `break` leaves the loop and `continue` moves on to the next turn.
+- A string works too: `for letter in "hola"` gives you one letter at a time.
+
+## Build a list in one line
+
+```
+fn main():
+    let squares = [n * n for n in 1..=6 if n % 2 == 0]
+    print(len(squares))  // 3
+    print(squares[2])  // 36
+```
+
+## Match on a value
+
+`match` picks the first line that fits. It can compare values, check a condition and take data out of an enum.
+
+```
+fn describe(n: Int) -> String:
+    match n:
+        0 => return "none"
+        1 | 2 => return "a couple"
+        x if x < 10 => return "a few"
+        _ => return "many"
+
+fn main():
+    print(describe(2))  // a couple
+    print(describe(7))  // a few
+    print(describe(80))  // many
+```
+
+Matching on an enum has to cover every case. Leave one out and the compiler names it.
+
+```
+enum Light:
+    Red
+    Yellow
+    Green
+
+fn main():
+    let light = Green
+    // error: does not handle 'Green'
+    match light:
+        Red => print("stop")
+        Yellow => print("slow down")
+```
+
+When one case needs several lines, end it with `=>:` and indent the body.
+
+## Unwrap an optional value
+
+`if let` runs its block only when there is a value. `let` with `else` does the opposite: it handles the missing case first and leaves the name ready to use.
+
+```
+fn find_age(name: String) -> Option<Int>:
+    if name == "Ana":
+        return Some(30)
+    return none
+
+fn main():
+    if let Some(age) = find_age("Ana"):
+        print(age)  // 30
+
+    let Some(other) = find_age("Pedro") else:
+        print("no Pedro here")  // no Pedro here
+        return
+    print(other)
+```
+
+## Write it in Spanish
+
+The common keywords also have a Spanish form. You can mix both in a file.
+
+```
+fn doble(x: Int) -> Int:
+    da x * 2
+
+fn main():
+    pon nombre = "Ana"
+    si nombre == "Ana":
+        print("hola")  // hola
+    sino:
+        print("¿quién eres?")
+
+    cada i en 1..=2:
+        print(doble(i))  // 2
+```
+
+| English | Spanish |
+| --- | --- |
+| `let` | `pon` |
+| `if` and `else` | `si` and `sino` |
+| `for` and `in` | `cada` and `en` |
+| `while` | `mien` |
+| `return` | `da` |
+| `break` and `continue` | `sal` and `sigue` |
+| `struct` | `tipo` |
+
+---
+
+Source: https://mapanare.dev/docs/structs-enums
+
+# Structs and enums
+
+How you describe data, since there are no classes.
+
+## Group fields in a struct
+
+```
+struct Order:
+    item: String
+    count: Int
+
+fn main():
+    let first = Order("coffee", 2)
+    let mut second = new Order { item: "arepa", count: 1 }
+
+    second.count += 3
+    print(first.item)  // coffee
+    print(second.count)  // 4
+```
+
+- List the values in field order, or use `new` with names when that reads better. Every field needs a value.
+- You need `let mut` to change a field.
+- Print and compare the fields you care about. A whole struct has no text form and no `==`.
+
+## Add methods
+
+Methods live in an `impl` block and take `self`. A function without `self` belongs to the type and is called with `::`.
+
+```
+struct Point:
+    x: Int
+    y: Int
+
+impl Point:
+    fn origin() -> Point:
+        return Point(0, 0)
+
+    fn moved(self, dx: Int, dy: Int) -> Point:
+        return Point(self.x + dx, self.y + dy)
+
+fn main():
+    let p = Point::origin().moved(3, 4)
+    print(p.x)  // 3
+    print(p.y)  // 4
+```
+
+A method gets its own copy of `self`, so changing a field inside it does not change the caller's struct. Return the new value, as `moved` does.
+
+## List the possibilities in an enum
+
+An enum is one of several variants, and each variant can carry data. Use the variant names on their own.
+
+```
+enum Payment:
+    Cash
+    Card(String)
+    Split(Int, Int)
+
+fn describe(p: Payment) -> String:
+    match p:
+        Cash => return "cash"
+        Card(last4) => return "card ending " + last4
+        Split(a, b) => return "${a} and ${b}"
+
+fn main():
+    print(describe(Cash))  // cash
+    print(describe(Card("4821")))  // card ending 4821
+    print(describe(Split(10, 15)))  // 10 and 15
+```
+
+If you add a variant later, every `match` that forgets it stops compiling. See [control flow](https://mapanare.dev/docs/control-flow) for the rest of `match`.
+
+## Make a type that holds any type
+
+```
+struct Pair<A, B>:
+    first: A
+    second: B
+
+fn main():
+    let entry = new Pair { first: "Ana", second: 30 }
+    print(entry.first)  // Ana
+    print(entry.second)  // 30
+```
+
+Generic structs need the `new` form. `Pair("Ana", 30)` doesn't compile yet.
+
+---
+
+Source: https://mapanare.dev/docs/type-system
+
+# Type system
+
+Every value has a type the compiler knows before the program runs. You write few of them yourself.
+
+## Built-in types
+
+| Type | What it holds | Example |
+| --- | --- | --- |
+| `Int` | A signed 64-bit whole number | `42` |
+| `Float` | A 64-bit decimal number | `3.14` |
+| `Bool` | `true` or `false` | `true` |
+| `Char` | One character | `'a'` |
+| `String` | Text | `"hola"` |
+| `List<T>` | Values of one type, in order | `[1, 2, 3]` |
+| `Map<K, V>` | Values looked up by key | `#{"Ana": 30}` |
+| `Option<T>` | A value that may be missing | `Some(5)` or `none` |
+| `Result<T, E>` | A value or an error | `Ok(5)` or `Err("late")` |
+| `Signal<T>` | A value others can follow | `signal(0)` |
+| `Tensor<T>` | Numbers in rows and columns | `Tensor<Float>[1.0, 2.0]` |
+| `fn(A) -> B` | A function | `x => x + 1` |
+
+## What you write and what is inferred
+
+Write the types of parameters, returns, struct fields and agent channels. The compiler infers the rest from there.
+
+```
+fn total(prices: List<Float>) -> Float:
+    let mut sum = 0.0
+    for price in prices:
+        sum += price
+    return sum
+
+fn main():
+    let bill = total([4.5, 6.0, 3.0])
+    print("total ${bill}")  // total 13.5
+```
+
+## No silent conversions
+
+Text and numbers never turn into each other on their own.
+
+```
+fn main():
+    let guests = 4
+    print("guests: " + guests)  // error: Operator '+' not supported for types String and Int
+```
+
+```
+fn main():
+    let guests = 4
+    print("guests: " + str(guests))  // guests: 4
+    print(int("42") + 1)  // 43
+    print(int(3.9))  // 3
+    print("${float(guests) * 1.5}")  // 6
+```
+
+## Shorter names for long types
+
+```
+type Stock = Map<String, Int>
+type Rule = fn(Int) -> Bool
+
+fn check(rule: Rule, n: Int) -> Bool:
+    return rule(n)
+
+fn main():
+    let stock: Stock = #{"coffee": 12}
+    print(check(n => n > 10, stock["coffee"]))  // true
+```
+
+## Any type, with limits
+
+A type in angle brackets stands for whatever the caller passes. `T: Named` accepts only types that implement the `Named` [trait](https://mapanare.dev/docs/traits).
+
+```
+fn first_or<T>(items: List<T>, fallback: T) -> T:
+    if len(items) == 0:
+        return fallback
+    return items[0]
+
+fn main():
+    print(first_or(["Ana", "Luis"], "nobody"))  // Ana
+    print(first_or([7, 8], 0))  // 7
+```
+
+---
+
+Source: https://mapanare.dev/docs/error-handling
+
+# Error handling
+
+A function that can fail says so in its return type, and the caller has to deal with it.
+
+## Return a Result
+
+`Result<T, E>` is either `Ok` with the value or `Err` with the reason. There are no exceptions to catch.
+
+```
+fn half(n: Int) -> Result<Int, String>:
+    if n % 2 != 0:
+        return Err("${n} is odd")
+    return Ok(n / 2)
+
+fn main():
+    match half(9):
+        Ok(value) => print(value)
+        Err(reason) => print(reason)  // 9 is odd
+```
+
+## Pass an error up with ?
+
+`?` takes the value out of `Ok`. If it finds an `Err`, the function returns that error right there.
+
+```
+fn half(n: Int) -> Result<Int, String>:
+    if n % 2 != 0:
+        return Err("${n} is odd")
+    return Ok(n / 2)
+
+fn quarter(n: Int) -> Result<Int, String>:
+    let h = half(n)?
+    return half(h)
+
+fn main():
+    match quarter(12):
+        Ok(value) => print(value)  // 3
+        Err(reason) => print(reason)
+    match quarter(6):
+        Ok(value) => print(value)
+        Err(reason) => print(reason)  // 3 is odd
+```
+
+## Describe errors with an enum
+
+Use an enum when the caller should react differently to each failure.
+
+```
+enum ShopError:
+    SoldOut(String)
+    TooMany(Int)
+
+fn buy(item: String, count: Int) -> Result<Int, ShopError>:
+    if item == "arepa":
+        return Err(SoldOut(item))
+    if count > 10:
+        return Err(TooMany(count))
+    return Ok(count * 3)
+
+fn main():
+    match buy("arepa", 2):
+        Ok(price) => print(price)
+        Err(SoldOut(item)) => print(item + " is sold out")  // arepa is sold out
+        Err(TooMany(n)) => print("${n} is too many")
+```
+
+## Use Option when nothing went wrong
+
+A search that finds nothing isn't an error. Return `Option<T>`: `Some` with the value, or `none`. `?` works here too.
+
+```
+fn first(items: List<Int>) -> Option<Int>:
+    if len(items) == 0:
+        return none
+    return Some(items[0])
+
+fn main():
+    match first([]):
+        Some(n) => print(n)
+        None => print("empty")  // empty
+```
+
+## What stops the program
+
+Mistakes in the program itself don't return an error. They print a message and stop.
+
+| Mistake | How to avoid it |
+| --- | --- |
+| Reading past the end of a list | Check `len(items)` |
+| Reading a key the map doesn't have | Check `map.contains(key)` |
+| Dividing an `Int` by zero | Test the divisor |
+| A failed `assert` | `assert` is for things that must be true |
+| Calling `panic("message")` | Return a `Result` when the caller can recover |
+
+---
+
+Source: https://mapanare.dev/docs/operators
+
+# Operators
+
+The full list, and which ones go first.
+
+## Which ones go first
+
+From the tightest to the loosest. Use parentheses when a reader would have to look this up.
+
+| Operators | What they do |
+| --- | --- |
+| `f()` `a[i]` `a.b` `a?` | Call, index, field, pass an error up |
+| `-a` `!a` | Negative, not |
+| `*` `/` `%` | Multiply, divide, remainder |
+| `+` `-` | Add, subtract, join text or lists |
+| `..` `..=` | Range without and with its end |
+| `\|>` | Pass a value to a function |
+| `==` `!=` `<` `>` `<=` `>=` | Compare |
+| `&&` | And |
+| `\|\|` | Or |
+| `=>` | Lambda |
+| `=` `+=` `-=` `*=` `/=` | Assign |
+
+## Do arithmetic
+
+```
+fn main():
+    print(2 + 3 * 4)  // 14
+    print(7 / 2)  // 3
+    print(7 % 2)  // 1
+    print(-7 / 2)  // -3
+    print("${7.0 / 2.0}")  // 3.5
+```
+
+Dividing two `Int` values drops the fraction. Both sides need the same type, so convert one with `float()` or `int()` when they differ.
+
+## Compare and combine
+
+```
+fn main():
+    let age = 20
+    print(age >= 18 && age < 65)  // true
+    print(18 <= age < 65)  // true
+    print(!(age == 20))  // false
+    print("arepa" < "cachapa")  // true
+```
+
+`&&` and `||` stop as soon as the answer is known, so `i < len(items) && items[i] > 0` is safe.
+
+## Join
+
+```
+fn main():
+    print("bar" + "ba")  // barba
+    let days = [1, 2] + [3]
+    print(len(days))  // 3
+```
+
+## Operators for agents and pipes
+
+- `agent.input <- value` sends a message. See [agents](https://mapanare.dev/docs/agents).
+- `sync agent.output` waits for the next reply.
+- `value |> function` calls the function with the value. See [pipes](https://mapanare.dev/docs/pipes).
+- `module::name` reaches into a module, and `Type::name()` calls a function that belongs to a type.
+
+## What isn't there
+
+There are no bitwise operators (`&`, `|`, `^`, `<<`, `>>`), no `**` and no `++`. Use `pow` from [math](https://mapanare.dev/docs/standard-library) and `n += 1`.
+
+---
+
+Source: https://mapanare.dev/docs/modules
+
+# Modules and imports
+
+Each file is a module. Mark what others may use with pub, then import it.
+
+## Split a program in two
+
+```
+pub fn with_tax(price: Float) -> Float:
+    return price * rate()
+
+fn rate() -> Float:
+    return 1.16
+```
+
+```
+import prices
+
+fn main():
+    let total = prices::with_tax(100.0)
+    print("total ${total}")  // total 116
+```
+
+`rate` has no `pub`, so only `prices.mn` can call it. Using it from `main.mn` is a compile error that tells you it isn't public.
+
+## Import only what you need
+
+```
+import prices {with_tax}
+import math {sqrt}
+
+fn main():
+    print("${with_tax(50.0)}")  // 58
+    print("${sqrt(144.0)}")  // 12
+```
+
+Structs and enums work the same way. Import the enum by its name and its variants come with it.
+
+## Where a module is looked up
+
+| Import | File |
+| --- | --- |
+| `import prices` | `prices.mn` beside the current file |
+| `import shop::cart` | `shop/cart.mn`, or `shop/cart/mod.mn` |
+| `import encoding::json` | The [standard library](https://mapanare.dev/docs/standard-library), if you have no file with that name |
+
+## Rules worth knowing
+
+- A file sees only the modules it imports itself. If `cart` imports `prices`, your file still needs its own `import prices`.
+- Two modules can use the same public name as long as no file imports both.
+- Two files can import each other.
+- Use `pub agent`, `pub struct` and `pub enum` to share those too.
+
+---
+
+Source: https://mapanare.dev/docs/traits
+
+# Traits
+
+A trait names what a type can do, so one function can work with several types.
+
+## Define one and implement it
+
+```
+trait Priced:
+    fn price(self) -> Int
+
+struct Coffee:
+    size: Int
+
+struct Cake:
+    slices: Int
+
+impl Priced for Coffee:
+    fn price(self) -> Int:
+        return self.size * 2
+
+impl Priced for Cake:
+    fn price(self) -> Int:
+        return self.slices * 5
+
+fn total<T: Priced>(items: List<T>) -> Int:
+    let mut sum = 0
+    for item in items:
+        sum += item.price()
+    return sum
+
+fn main():
+    print(total([Coffee(1), Coffee(2)]))  // 6
+    print(total([Cake(3)]))  // 15
+```
+
+`T: Priced` means the function accepts any type that implements `Priced`. A list still holds one type at a time, so coffee and cake can't share one here.
+
+## Refer to the type itself
+
+`Self` stands for whichever type implements the trait.
+
+```
+trait Comparable:
+    fn beats(self, other: Self) -> Bool
+
+struct Player:
+    name: String
+    score: Int
+
+impl Comparable for Player:
+    fn beats(self, other: Player) -> Bool:
+        return self.score > other.score
+
+fn main():
+    let ana = Player("Ana", 12)
+    let luis = Player("Luis", 9)
+    print(ana.beats(luis))  // true
+```
+
+## Compare with Ord
+
+`Ord` is the one bound you can use without defining it. It covers types that support `<` and `>`, such as `Int`, `Float` and `String`.
+
+```
+fn largest<T: Ord>(items: List<T>) -> T:
+    let mut best = items[0]
+    for item in items:
+        if item > best:
+            best = item
+    return best
+
+fn main():
+    print(largest([4, 9, 2]))  // 9
+```
+
+## Limits today
+
+- Forgetting a method in an `impl` is a compile error.
+- A trait can't give a method a default body.
+- A type parameter takes one trait. `T: A + B` doesn't parse.
+- There are no built-in traits for printing or equality. Write a method for each.
+
+---
+
+Source: https://mapanare.dev/docs/decorators
+
+# Decorators
+
+A line starting with @ that tells the tools something about the function below it.
+
+## Mark a test
+
+`mnc test` runs every function marked `@test`. An `assert` that fails shows its message.
+
+```
+fn add(a: Int, b: Int) -> Int:
+    return a + b
+
+@test
+fn adds_two_numbers():
+    assert add(2, 3) == 5, "2 + 3 should be 5"
+```
+
+```
+mnc test add.mn
+```
+
+## State a contract and prove it
+
+`@requires` says what a caller must give. `@ensures` says what the function promises, with `result` as the returned value. `mnc prove` looks for any input that breaks the promise and shows you the one it finds.
+
+```
+@requires(x >= 0)
+@ensures(result >= 0 && result <= 100)
+@ensures(result == x * 2 || (x > 50 && result == 100))
+fn reward(x: Int) -> Int:
+    if x > 50:
+        return 100
     return x * 2
-}
+
+fn main():
+    print(reward(21))  // 42
+    print(reward(51))  // 100
 ```
 
-### Generic Functions
-
-Type parameters are declared in angle brackets after the function name. The compiler infers type arguments at call sites.
-
-```mn
-fn identity<T>(x: T) -> T {
-    return x
-}
-
-fn first<A, B>(a: A, b: B) -> A {
-    return a
-}
-
-let n = identity(42)       // T = Int
-let s = identity("hello")  // T = String
-let r = first(1, "two")    // A = Int, B = String
+```
+mnc prove reward.mn
 ```
 
-### Lambda Expressions
+- Proofs cover functions that take and return `Int` or `Bool`, without loops, calls or changing variables.
+- They need Z3, which comes with `pip install "mapanare[proofs]"`.
+- Contracts are not checked while the program runs. `mnc run` ignores them.
 
-Lambdas use the `=>` arrow syntax. They are first-class values that can be passed to other functions.
+## The full list
 
-```mn
-// Single parameter
-let double = x => x * 2
+| Decorator | What it does in 5.63 |
+| --- | --- |
+| `@test` | Runs under `mnc test` |
+| `@requires` and `@ensures` | Checked by `mnc prove` |
+| `@allow(W001)` | Hides that warning from `mapanare lint` for one function |
+| `@gpu`, `@cuda`, `@vulkan` | Accepted, but the function still runs on the CPU. See [GPU](https://mapanare.dev/docs/gpu) |
 
-// Multiple parameters (parenthesized)
-let add = (a, b) => a + b
-
-// Block body
-let clamp = (x, lo, hi) => {
-    if x < lo { return lo }
-    if x > hi { return hi }
-    return x
-}
-
-// Passing lambdas to higher-order functions
-let nums = [1, 2, 3, 4, 5]
-let evens = nums |> filter(x => x % 2 == 0)
-let doubled = nums |> map(x => x * 2)
-```
-
-### Function Types
-
-Functions can be passed as values. The type syntax is `fn(Params) -> Return`:
-
-```mn
-fn apply(f: fn(Int) -> Int, x: Int) -> Int {
-    return f(x)
-}
-
-let result = apply(x => x * 3, 10)  // 30
-
-type Predicate = fn(Int) -> Bool
-```
-
-### Implicit Main
-
-Top-level statements are allowed without wrapping them in `fn main()`. The compiler synthesizes a main function automatically:
-
-```mn
-// This is a complete program — no fn main() needed
-let name = "world"
-print("Hello, " + name)
-```
-
-You cannot mix top-level statements with an explicit `fn main()` — the compiler will emit an error if both are present.
+Decorators the compiler doesn't know are ignored without a warning, so check the spelling.
 
 ---
 
-# 5. Control Flow
+Source: https://mapanare.dev/docs/agents
 
-### If / Else
+# Agents
 
-No parentheses around the condition, braces are required.
+An agent runs on its own thread and talks through typed channels. Nobody shares memory, so there are no locks.
 
-```mn
-if x > 0 {
-    print("positive")
-} else if x == 0 {
-    print("zero")
-} else {
-    print("negative")
-}
-```
-
-### For Loops
-
-Iterate over ranges or any iterable with `for` / `in`:
-
-```mn
-// Exclusive range: 0, 1, 2, 3, 4
-for i in 0..5 {
-    print(i)
-}
-
-// Inclusive range: 1, 2, 3, 4, 5
-for i in 1..=5 {
-    print(i)
-}
-
-// Iterate over a list
-let names = ["Alice", "Bob", "Carol"]
-for name in names {
-    print("Hello, " + name)
-}
-```
-
-### Ranges
-
-| Syntax | Name | Values |
-|--------|------|--------|
-| `a..b` | Exclusive | a, a+1, ..., b-1 |
-| `a..=b` | Inclusive | a, a+1, ..., b |
-
-### Match Expressions
-
-Pattern matching with exhaustiveness checking:
-
-```mn
-enum Color {
-    Red,
-    Green,
-    Blue,
-    Custom(Int, Int, Int),
-}
-
-fn describe(c: Color) -> String {
-    match c {
-        Red           => "red",
-        Green         => "green",
-        Blue          => "blue",
-        Custom(r,g,b) => "custom color",
-    }
-}
-```
-
-### Match with Blocks
-
-```mn
-fn handle(result: Result<Int, String>) -> Int {
-    match result {
-        Ok(value) => value,
-        Err(msg)  => {
-            print("Error: " + msg)
-            return -1
-        },
-    }
-}
-```
-
-### Wildcard Pattern
-
-Use `_` to match any value without binding it:
-
-```mn
-match status_code {
-    200 => "OK",
-    404 => "Not Found",
-    500 => "Internal Error",
-    _   => "Unknown",
-}
-```
-
----
-
-# 6. Structs & Enums
-
-### Structs
-
-Structs are product types with named fields. No inheritance, no constructors with side effects.
-
-```mn
-struct Point {
-    x: Float,
-    y: Float,
-}
-
-struct User {
-    name: String,
-    age: Int,
-    active: Bool,
-}
-```
-
-### Impl Blocks
-
-Methods are defined in separate `impl` blocks. Use `self` to access the instance:
-
-```mn
-impl Point {
-    fn distance(self, other: Point) -> Float {
-        let dx = self.x - other.x
-        let dy = self.y - other.y
-        return Math::sqrt(dx * dx + dy * dy)
-    }
-
-    fn origin() -> Point {
-        return Point(0.0, 0.0)
-    }
-}
-```
-
-Functions without `self` are static methods, called via `Point::origin()`.
-
-### Generic Structs
-
-```mn
-struct Pair<A, B> {
-    first: A,
-    second: B,
-}
-
-struct Stack<T> {
-    items: List<T>,
-    size: Int,
-}
-```
-
-### Enums
-
-Enums are sum types (algebraic data types). Each variant can carry associated data:
-
-```mn
-enum Shape {
-    Circle(Float),
-    Rectangle(Float, Float),
-    Triangle(Float, Float, Float),
-}
-
-enum Token {
-    Number(Int),
-    Word(String),
-    Comma,
-    EOF,
-}
-```
-
-### Pattern Matching on Enums
-
-The compiler checks that all variants are covered:
-
-```mn
-fn area(shape: Shape) -> Float {
-    match shape {
-        Circle(r)         => 3.14159 * r * r,
-        Rectangle(w, h)   => w * h,
-        Triangle(a, b, c) => {
-            let s = (a + b + c) / 2.0
-            return Math::sqrt(s * (s - a) * (s - b) * (s - c))
-        },
-    }
-}
-```
-
-### Generic Enums
-
-The built-in `Option` and `Result` types are generic enums:
-
-```mn
-// Built-in definitions (you don't write these)
-enum Option<T> {
-    Some(T),
-    None,
-}
-
-enum Result<T, E> {
-    Ok(T),
-    Err(E),
-}
-
-// Usage
-fn find(items: List<Int>, target: Int) -> Option<Int> {
-    for i in 0..len(items) {
-        if items[i] == target {
-            return Some(i)
-        }
-    }
-    return none
-}
-```
-
-### Visibility
-
-Structs and enums can be marked `pub` to export them from their module:
-
-```mn
-pub struct Config {
-    verbose: Bool,
-    output: String,
-}
-
-pub enum LogLevel {
-    Debug,
-    Info,
-    Warn,
-    Error,
-}
-```
-
----
-
-# 7. Type System
-
-### Static Typing with Inference
-
-Mapanare is statically typed — every expression has a known type at compile time. Local type inference reduces annotation burden.
-
-```mn
-let x = 42              // inferred as Int
-let y = 3.14            // inferred as Float
-let z: String = "hello" // explicitly annotated
-let flag = true         // inferred as Bool
-```
-
-### Primitive Types
-
-| Type | Description |
-|------|-------------|
-| `Int` | 64-bit signed integer |
-| `Float` | 64-bit IEEE 754 floating-point |
-| `Bool` | Boolean — true or false |
-| `String` | Immutable UTF-8 encoded string |
-| `Char` | Single Unicode scalar value |
-| `Void` | Unit type — absence of a value |
-| `Option<T>` | Some(value) or None |
-| `Result<T, E>` | Ok(value) or Err(error) |
-| `Tensor<T>[shape]` | N-dimensional array, compile-time shape |
-| `List<T>` | Dynamically-sized ordered collection |
-| `Map<K, V>` | Hash map from K to V |
-| `Signal<T>` | Reactive container |
-| `Stream<T>` | Async iterable with backpressure |
-| `Channel<T>` | Typed inter-agent message channel |
-
-### Function Signatures
-
-Type annotations are required on function parameters and return types:
-
-```mn
-fn add(a: Int, b: Int) -> Int {
-    return a + b
-}
-```
-
-### Generics
-
-```mn
-fn identity<T>(x: T) -> T {
-    return x
-}
-
-let a = identity(42)       // T = Int
-let b = identity("hello")  // T = String
-
-struct Pair<A, B> {
-    first: A,
-    second: B,
-}
-```
-
-### Option & Result
-
-```mn
-// Option — no null pointers
-let x: Option<Int> = Some(42)
-let y: Option<Int> = none
-
-match x {
-    Some(v) => print("Got: ${v}"),
-    None    => print("Nothing"),
-}
-
-// Result — recoverable errors
-fn divide(a: Float, b: Float) -> Result<Float, String> {
-    if b == 0.0 {
-        return Err("division by zero")
-    }
-    return Ok(a / b)
-}
-
-// ? operator for error propagation
-let value = divide(10.0, 3.0)?
-```
-
-### Type Aliases
-
-```mn
-type Name = String
-type Matrix = Tensor<Float>[3, 3]
-type Callback = fn(Int) -> Bool
-```
-
----
-
-# 8. Error Handling
-
-### No Exceptions, No Null
-
-Mapanare has no exceptions, no try/catch, and no null pointers. Errors are values — represented by `Result<T, E>` for operations that can fail, and `Option<T>` for values that may be absent.
-
-### Result Type
-
-```mn
-fn divide(a: Float, b: Float) -> Result<Float, String> {
-    if b == 0.0 {
-        return Err("division by zero")
-    }
-    return Ok(a / b)
-}
-
-fn parse_int(s: String) -> Result<Int, String> {
-    // ...
-    return Ok(42)
-}
-```
-
-### The ? Operator
-
-The `?` operator unwraps a `Result` or `Option` — if it's an error/none, it returns early from the current function:
-
-```mn
-fn compute(input: String) -> Result<Float, String> {
-    let n = parse_int(input)?     // returns Err early if parsing fails
-    let result = divide(n, 3.0)?  // returns Err early if division fails
-    return Ok(result)
-}
-```
-
-### Option Type
-
-Use `Option<T>` when a value might not exist. This replaces null/nil:
-
-```mn
-fn find_user(id: Int) -> Option<String> {
-    if id == 1 {
-        return Some("Alice")
-    }
-    return none
-}
-
-let user = find_user(1)
-match user {
-    Some(name) => print("Found: " + name),
-    None       => print("User not found"),
-}
-```
-
-### Matching on Results
-
-```mn
-let result = divide(10.0, 0.0)
-
-match result {
-    Ok(value) => print("Result: " + value),
-    Err(msg)  => print("Error: " + msg),
-}
-```
-
----
-
-# 9. Operators
-
-### Arithmetic
-
-| Operator | Name | Example |
-|----------|------|---------|
-| `+` | Add | `a + b` |
-| `-` | Subtract | `a - b` |
-| `*` | Multiply | `a * b` |
-| `/` | Divide | `a / b` |
-| `%` | Modulo | `a % b` |
-| `@` | Matrix multiply | `a @ b` |
-| `-x` | Negate | `-value` |
-
-### Comparison
-
-| Operator | Meaning |
-|----------|---------|
-| `==` | Equal |
-| `!=` | Not equal |
-| `<` | Less than |
-| `>` | Greater than |
-| `<=` | Less or equal |
-| `>=` | Greater or equal |
-
-### Logical
-
-| Operator | Meaning |
-|----------|---------|
-| `&&` | Logical AND (short-circuit) |
-| `\|\|` | Logical OR (short-circuit) |
-| `!` | Logical NOT |
-
-### Pipe Operator
-
-The `|>` operator passes the left-hand value as the first argument to the right-hand function:
-
-```mn
-let result = data
-    |> filter(x => x > 0)
-    |> map(x => x * 2)
-    |> fold(0, (acc, x) => acc + x)
-```
-
-### Send Operator
-
-The `<-` operator sends a message to an agent's input channel:
-
-```mn
-let counter = spawn Counter()
-counter.input <- 5   // non-blocking send
-```
-
-### Error Propagation
-
-The postfix `?` unwraps a `Result` or `Option`, returning early on error:
-
-```mn
-let value = parse_input(raw)?  // early return on Err/None
-```
-
-### Namespace Access
-
-The `::` operator accesses static methods and module members:
-
-```mn
-let root = Math::sqrt(2.0)
-let pi   = Math::pi()
-```
-
-### Precedence (lowest to highest)
-
-| Level | Operators |
-|-------|-----------|
-| 1 (lowest) | `=>` (lambda) |
-| 2 | `= += -= *= /= <-` (assignment, send) |
-| 3 | `\|\|` (logical or) |
-| 4 | `&&` (logical and) |
-| 5 | `== !=` (equality) |
-| 6 | `< > <= >=` (comparison) |
-| 7 | `\|>` (pipe) |
-| 8 | `.. ..=` (range) |
-| 9 | `+ -` (additive) |
-| 10 | `* / % @` (multiplicative, matmul) |
-| 11 | `- !` (unary prefix) |
-| 12 (highest) | `. () [] ?` (postfix) |
-
----
-
-# 10. Modules & Imports
-
-### Imports
-
-```mn
-// Import an entire module
-import std::math
-
-// Import specific items
-import std::io { read_file, write_file }
-
-// Import from nested modules
-import std::http::client { get, post }
-```
-
-### Exports
-
-```mn
-// Export a function definition directly
-export fn process(data: List<Int>) -> List<Int> {
-    return data |> map(x => x * 2)
-}
-
-// Export an agent
-export agent Worker {
-    input task: String
-    output result: String
-
-    fn handle(task: String) -> String {
-        return "done: " + task
-    }
-}
-
-// Export names defined elsewhere
-export process, Worker
-```
-
-### Visibility with pub
-
-The `pub` keyword marks definitions as public. Without it, items are private to their file:
-
-```mn
-pub fn api_function() -> String {
-    return helper()
-}
-
-fn helper() -> String {   // private — only visible in this file
-    return "internal"
-}
-
-pub struct Config {
-    verbose: Bool,
-    output: String,
-}
-```
-
-### Standard Library Modules
-
-| Module | Contents |
-|--------|----------|
-| `std::math` | sqrt, pow, abs, clamp, trig, statistics |
-| `std::io` | File I/O, stdin/stdout, reader/writer agents |
-| `std::http` | HTTP client/server agents, get/post helpers |
-| `std::time` | Timers, intervals, delay, stopwatch |
-| `std::text` | Case conversion, trim, split, join, search |
-| `std::log` | Structured logging with agent context |
-
-### Project Structure
+## Write one
 
 ```
-my_project/
-  mapanare.toml     # project config & dependencies
-  src/
-    main.mn         # entry point
-    utils.mn        # local module
-  tests/
-    test_utils.mn
+agent Greeter:
+    input name: String
+    output greeting: String
+
+    fn handle(name: String) -> String:
+        return "Hello, " + name
+
+fn main():
+    let greeter = spawn Greeter()
+    greeter.name <- "Ana"
+    print(sync greeter.greeting)  // Hello, Ana
 ```
 
----
+- `input` is what the agent receives. Every agent has exactly one.
+- `output` is what it answers. Leave it out when nobody needs a reply.
+- `handle` runs once for each message, in the order they arrive.
 
-# 11. Decorators
+## Start it, send, wait
 
-### Overview
+`spawn` starts the agent. `<-` puts a message in its queue and moves on. `sync` waits for the next reply.
 
-Decorators attach metadata and behavior to functions, agents, structs, and enums. They use the `@name` syntax and can accept arguments.
+```
+agent Square:
+    input n: Int
+    output squared: Int
 
-### Syntax
+    fn handle(n: Int) -> Int:
+        return n * n
 
-```mn
-// Without arguments
-@decorator_name
-fn my_function() { }
+fn main():
+    let a = spawn Square()
+    let b = spawn Square()
 
-// With arguments
-@decorator_name(arg1, arg2)
-fn my_function() { }
-
-// Multiple decorators
-@gpu
-@inline
-fn compute(data: Tensor<Float>[1024]) -> Tensor<Float>[1024] {
-    return data * 2.0
-}
+    a.n <- 3
+    b.n <- 4
+    print(sync a.squared + sync b.squared)  // 25
 ```
 
-### GPU / CPU Dispatch
+Both messages go out before the first `sync`, so the two agents work at the same time.
 
-Annotate functions for device-specific execution. The compiler selects the appropriate backend (CUDA, Metal, or Vulkan) at compile time:
+## Send the right type
 
-```mn
-@gpu
-fn matrix_multiply(a: Tensor<Float>[M, K], b: Tensor<Float>[K, N]) -> Tensor<Float>[M, N] {
-    return a @ b
-}
+Channels are typed. A message that doesn't fit is a compile error.
 
-@cpu
-fn fallback_multiply(a: Tensor<Float>[M, K], b: Tensor<Float>[K, N]) -> Tensor<Float>[M, N] {
-    return a @ b
-}
+```
+agent Greeter:
+    input name: String
+    output greeting: String
+
+    fn handle(name: String) -> String:
+        return "Hello, " + name
+
+fn main():
+    let greeter = spawn Greeter()
+    greeter.name <- 42  // error: cannot send Int to input 'name': expected String
 ```
 
-### Agent Restart Policies
+## Remember things between messages
 
-```mn
-let worker = spawn DataProcessor() @restart(policy: "always", max: 3, window: 60)
+Fields declared with `let mut` belong to that one agent. Read and change them through `self`.
+
 ```
+agent Counter:
+    input n: Int
+    output total: Int
+    let mut sum: Int = 0
 
-| Parameter | Description |
-|-----------|-------------|
-| `policy` | "always", "never", or "transient" |
-| `max` | Maximum restart attempts within the window |
-| `window` | Time window in seconds for counting restarts |
+    fn on_init():
+        print("starting")  // starting
 
-### Decorated Definitions
+    fn handle(n: Int) -> Int:
+        self.sum += n
+        return self.sum
 
-```mn
-@serializable
-struct Config {
-    host: String,
-    port: Int,
-}
+    fn on_stop():
+        print("done")  // done
 
-@deprecated("use ProcessorV2 instead")
-agent OldProcessor {
-    input data: String
-    output result: String
-
-    fn handle(data: String) -> String {
-        return data
-    }
-}
-```
-
----
-
-# 12. Agents
-
-### Overview
-
-Agents are concurrent actors that encapsulate state and communicate exclusively through typed message channels. There is no shared mutable state between agents. They run independently, and the compiler understands their lifecycle, channel types, and message flow.
-
-### Defining an Agent
-
-```mn
-agent Counter {
-    input increment: Int
-    output count: Int
-
-    let mut state: Int = 0
-
-    fn handle(increment: Int) -> Int {
-        self.state += increment
-        return self.state
-    }
-
-    fn on_init() { }
-    fn on_stop() { }
-}
-```
-
-- `input` and `output` declare typed channels
-- `handle` is called when input arrives
-- `on_init` and `on_stop` are optional lifecycle hooks
-
-### Spawning and Communication
-
-```mn
-fn main() {
+fn main():
     let counter = spawn Counter()
-    counter.increment <- 5       // send (non-blocking)
-    let result = sync counter.count  // receive (blocking)
-    print(result)  // 5
-}
+    for n in 1..=3:
+        counter.n <- n
+    for i in 0..3:
+        print(sync counter.total)  // 6
+    counter.stop()
 ```
 
-- `spawn` creates and starts an agent instance
-- `<-` sends a message to an input channel (non-blocking, queued)
-- `sync` blocks until the agent produces output
+`on_init` runs when the agent starts and `on_stop` when it ends. An agent you never stop ends with the program.
 
-### Lifecycle
+## Send structs and answer with errors
 
 ```
-init -> running -> paused -> stopped
+struct Order:
+    item: String
+    count: Int
+
+agent Pricing:
+    input order: Order
+    output total: Result<Int, String>
+
+    fn handle(order: Order) -> Result<Int, String>:
+        if order.count <= 0:
+            return Err("nothing to price")
+        return Ok(order.count * 12)
+
+fn main():
+    let pricing = spawn Pricing()
+    pricing.order <- Order("coffee", 3)
+    match sync pricing.total:
+        Ok(total) => print(total)  // 36
+        Err(reason) => print(reason)
 ```
 
-| State | Description |
-|-------|-------------|
-| `init` | Agent created. on_init() called. Resources allocated. |
-| `running` | Processing messages from input channels. |
-| `paused` | Temporarily suspended. Messages buffered. |
-| `stopped` | Terminated. on_stop() called. Resources released. |
+A panic inside an agent stops the whole program. Return a `Result` for failures you expect.
 
-### Backpressure
+## Connect several
 
-When an agent's input buffer reaches capacity, the sender is notified. Backpressure propagates through pipelines automatically. Strategies: blocking (default), dropping, or timeout with Result.
+Pass one agent's reply to the next.
 
-### Supervision
-
-```mn
-let worker = spawn MyAgent() @restart(policy: "always", max: 3, window: 60)
 ```
-
-| Policy | Behavior |
-|--------|----------|
-| `always` | Restart on any failure, up to max times within window seconds |
-| `never` | Stay stopped on failure |
-| `transient` | Restart only on unexpected failures |
-
-### Multi-Agent Pipelines
-
-```mn
-agent Tokenizer {
+agent Tokenizer:
     input text: String
-    output tokens: List<String>
+    output words: List<String>
 
-    fn handle(text: String) -> List<String> {
+    fn handle(text: String) -> List<String>:
         return text.split(" ")
-    }
-}
 
-agent Classifier {
-    input tokens: List<String>
-    output label: String
-
-    fn handle(tokens: List<String>) -> String {
-        if tokens.len() > 10 {
-            return "long"
-        }
-        return "short"
-    }
-}
-
-pipe ClassifyText {
-    Tokenizer |> Classifier
-}
-```
-
----
-
-# 13. Signals
-
-### Overview
-
-Signals hold a value and automatically propagate changes to dependents. They enable declarative, reactive dataflow without manual event wiring — no React, no RxJS, no state management library. Reactivity is a language feature.
-
-### Declaration
-
-```mn
-// Mutable signal
-let mut count = signal(0)
-
-// Computed signal (derived, read-only)
-let doubled = computed { count * 2 }
-
-// Update
-count.set(5)
-print(doubled)  // 10
-```
-
-### Dependency Tracking
-
-The compiler tracks which signals are read during computed signal evaluation. When any dependency changes, the computed signal recomputes.
-
-```mn
-let mut a = signal(1)
-let mut b = signal(2)
-let sum = computed { a + b }
-
-a.set(10)
-print(sum)  // 12
-```
-
-### Change Streams
-
-Every signal exposes a stream of its changes, bridging reactive and streaming models:
-
-```mn
-let mut temperature = signal(20.0)
-
-for change in temperature.changes() {
-    print("Temperature changed to ${change}")
-}
-```
-
-### Batched Updates
-
-Multiple updates within a `batch` block coalesce into a single recomputation pass:
-
-```mn
-batch {
-    x.set(10)
-    y.set(20)
-    z.set(30)
-}
-// Dependents recompute once, not three times
-```
-
-### Signals in Agents
-
-```mn
-agent Thermometer {
-    output temperature: Signal<Float>
-
-    let mut temp = signal(20.0)
-
-    fn handle(reading: Float) -> Signal<Float> {
-        self.temp.set(reading)
-        return self.temp
-    }
-}
-```
-
----
-
-# 14. Streams
-
-### Overview
-
-Streams are asynchronous iterables that produce values over time. The `|>` pipe operator chains transformations naturally, and the compiler automatically fuses adjacent operations into a single pass.
-
-### Basic Usage
-
-```mn
-let result = stream([1, 2, 3, 4, 5])
-    |> filter(fn(x) { x > 2 })
-    |> map(fn(x) { x * 10 })
-    |> fold(0, fn(acc, x) { acc + x })
-```
-
-### Stream Operators
-
-| Operator | Description |
-|----------|-------------|
-| `map(fn)` | Transform each element |
-| `filter(fn)` | Keep elements matching a predicate |
-| `flat_map(fn)` | Map then flatten |
-| `take(n)` | Emit only the first n elements |
-| `skip(n)` | Skip the first n elements |
-| `chunk(n)` | Group into chunks of size n |
-| `zip(other)` | Pair elements from two streams |
-| `merge(other)` | Interleave elements |
-| `fold(init, fn)` | Reduce to a single value |
-| `scan(init, fn)` | Emit each intermediate accumulator |
-| `distinct()` | Remove consecutive duplicates |
-| `throttle(ms)` | At most one element per time window |
-| `debounce(ms)` | Emit after a quiet period |
-
-### Hot vs Cold Streams
-
-**Cold** — Values produced on demand. Each subscriber gets an independent sequence.
-
-**Hot** — Values produced continuously. Subscribers see values from the point they subscribe.
-
-```mn
-// Cold stream
-let cold = stream([1, 2, 3])
-
-// Hot stream
-let hot = Stream::interval(1000)  // emits every 1000ms
-```
-
-### Backpressure
-
-| Strategy | Behavior |
-|----------|----------|
-| `buffer(n)` | Buffer up to n elements, then apply backpressure |
-| `drop_oldest` | Drop the oldest buffered element when full |
-| `drop_newest` | Drop the incoming element when full |
-| `error` | Raise an error on buffer overflow |
-
-### Stream Fusion
-
-The compiler fuses adjacent stream operators into a single pass, eliminating intermediate allocations:
-
-```mn
-// These three operators fuse into a single iteration:
-let result = data
-    |> filter(fn(x) { x > 0 })
-    |> map(fn(x) { x * 2 })
-    |> take(100)
-```
-
-### Streams + Agents
-
-Agent output channels are streams — all stream operators work on agent outputs:
-
-```mn
-let sensor = spawn TemperatureSensor()
-
-sensor.readings
-    |> filter(fn(t) { t > 100.0 })
-    |> throttle(5000)
-    |> map(fn(t) { "ALERT: ${t} degrees" })
-    |> for_each(fn(msg) { notify(msg) })
-```
-
----
-
-# 15. Tensors
-
-### Overview
-
-Tensors in Mapanare are first-class types with compile-time shape verification. The compiler rejects shape mismatches before your code ever runs.
-
-### Declaration
-
-```mn
-// 1D vector
-let v: Tensor<Float>[3] = [1.0, 2.0, 3.0]
-
-// 2D matrix
-let m: Tensor<Float>[2, 3] = [[1.0, 2.0, 3.0],
-                               [4.0, 5.0, 6.0]]
-
-// 3D tensor
-let t: Tensor<Int>[2, 2, 2] = [[[1, 2], [3, 4]],
-                                [[5, 6], [7, 8]]]
-```
-
-### Compile-Time Shape Checking
-
-Shape mismatches are compile-time errors:
-
-```mn
-let a: Tensor<Float>[3] = [1.0, 2.0, 3.0]
-let b: Tensor<Float>[4] = [1.0, 2.0, 3.0, 4.0]
-let c = a + b   // COMPILE ERROR: shape mismatch [3] vs [4]
-```
-
-### Matrix Multiplication
-
-The `@` operator performs matrix multiplication with dimensional compatibility verified at compile time:
-
-```mn
-let a: Tensor<Float>[3, 3] = identity(3)
-let b: Tensor<Float>[3, 4] = zeros(3, 4)
-let c = a @ b  // Result: Tensor<Float>[3, 4]
-// Inner dimensions must match: [3, 3] @ [3, 4] -> [3, 4]
-```
-
-### Built-in Operations
-
-```mn
-let a: Tensor<Float>[3, 3] = identity(3)
-let b: Tensor<Float>[3, 3] = zeros(3, 3)
-
-// Arithmetic
-let sum = a + b
-let diff = a - b
-let product = a * b    // element-wise
-let matmul = a @ b     // matrix multiplication
-
-// Constructors
-let z = zeros(4, 4)        // Tensor<Float>[4, 4]
-let o = ones(3, 3)         // Tensor<Float>[3, 3]
-let id = identity(5)       // Tensor<Float>[5, 5]
-```
-
-### Why This Matters
-
-**Python (NumPy):** Shape errors throw at runtime. You find out dimensions don't match in production.
-
-**Mapanare:** Shape errors are caught at compile time. AI-generated code is correct by construction.
-
----
-
-# 16. Pipes
-
-### Overview
-
-Pipes compose multiple agents into named pipelines using the `|>` operator. The compiler verifies that the output type of each stage matches the input type of the next.
-
-### Defining a Pipe
-
-```mn
-agent Tokenizer {
-    input text: String
-    output tokens: List<String>
-
-    fn handle(text: String) -> List<String> {
-        return text.split(" ")
-    }
-}
-
-agent Counter {
-    input tokens: List<String>
+agent Counter:
+    input words: List<String>
     output count: Int
 
-    fn handle(tokens: List<String>) -> Int {
-        return tokens.len()
-    }
-}
+    fn handle(words: List<String>) -> Int:
+        return len(words)
 
-pipe WordCount {
-    Tokenizer |> Counter
-}
+fn main():
+    let tokenizer = spawn Tokenizer()
+    let counter = spawn Counter()
+
+    tokenizer.text <- "la barba amarilla"
+    counter.words <- sync tokenizer.words
+    print(sync counter.count)  // 3
 ```
 
-The compiler checks that `Tokenizer`'s output (`List<String>`) matches `Counter`'s input type.
+## Limits today
 
-### Using Pipes
-
-Spawn and communicate with a pipe the same way you would with a single agent:
-
-```mn
-fn main() {
-    let wc = spawn WordCount()
-    wc.text <- "hello world from mapanare"
-    let result = sync wc.count
-    print(result)  // 4
-}
-```
-
-### Multi-Stage Pipelines
-
-Chain as many agents as needed. Each stage runs concurrently:
-
-```mn
-pipe NLPPipeline {
-    Tokenizer |> Normalizer |> Embedder |> Classifier
-}
-```
-
-### Visibility
-
-Pipes support `pub` for exporting across modules:
-
-```mn
-pub pipe DataPipeline {
-    Ingester |> Transformer |> Writer
-}
-```
+- `spawn` takes no arguments. Send the settings as a first message, or give the fields starting values.
+- For several kinds of input, use an enum as the message type.
 
 ---
 
-# 17. CLI Reference
+Source: https://mapanare.dev/docs/signals
 
-### Commands
+# Signals
 
-| Command | Description |
-|---------|-------------|
-| `mapanare run <file>` | Compile and run |
-| `mapanare build <file>` | Compile to native binary via LLVM |
-| `mapanare jit <file>` | JIT-compile and run natively |
-| `mapanare check <file>` | Type-check only (no output) |
-| `mapanare compile <file>` | Transpile to Python |
-| `mapanare emit-llvm <file>` | Emit LLVM IR |
-| `mapanare fmt <file>` | Format source code |
-| `mapanare init [path]` | Initialize new project |
-| `mapanare install <pkg>` | Install package (git-based) |
-| `mapanare targets` | List supported compilation targets |
+A value that others can follow. Change it, and everything computed from it is up to date the next time you read it.
 
-### Quick Start
+## Follow a value
 
-```bash
-# Create a new project
-mapanare init my-project
-cd my-project
+```
+fn main():
+    let mut price = signal(10)
+    let mut count = signal(2)
+    let total = signal { price.value * count.value }
 
-# Run the default entry point
-mapanare run src/main.mn
-
-# Type-check without running
-mapanare check src/main.mn
-
-# Compile to native binary
-mapanare build src/main.mn
-
-# Transpile to Python
-mapanare compile src/main.mn
+    print(total.value)  // 20
+    count.value = 5
+    print(total.value)  // 50
 ```
 
-### Optimization Levels
+- `signal(10)` holds a value. Read and change it through `.value`.
+- `signal { … }` computes one from others. The compiler notes which signals it reads.
+- You never update `total` yourself.
 
-| Level | Description |
-|-------|-------------|
-| `-O0` | No optimization. Fastest compilation, best for debugging. |
-| `-O1` | Basic optimizations. Constant folding, dead code elimination. |
-| `-O2` | Standard optimizations. Includes stream fusion and agent inlining. |
-| `-O3` | Aggressive optimizations. Maximum performance, longer compile times. |
+## Build on a computed signal
 
-```bash
-mapanare build -O3 src/main.mn
+One computed signal can read another. A change travels through the whole chain.
+
+```
+fn main():
+    let mut celsius = signal(20.0)
+    let fahrenheit = signal { celsius.value * 1.8 + 32.0 }
+    let label = signal { "${fahrenheit.value} degrees" }
+
+    print(label.value)  // 68 degrees
+    celsius.value = 30.0
+    print(label.value)  // 86 degrees
 ```
 
-### Compilation Targets
+## Computed signals are read-only
 
-The LLVM backend supports cross-compilation:
+```
+fn main():
+    let mut price = signal(10)
+    let mut doubled = signal { price.value * 2 }
+    doubled.value = 5  // error: computed
+```
 
-```bash
+## Pass a signal to a function
+
+```
+fn add_item(count: Signal<Int>):
+    count.value += 1
+
+fn main():
+    let mut count = signal(0)
+    add_item(count)
+    add_item(count)
+    print(count.value)  // 2
+```
+
+A signal is shared, so the function changes the caller's value.
+
+## Limits today
+
+There are no callbacks for changes and no batching. Read `.value` when you need the current result.
+
+---
+
+Source: https://mapanare.dev/docs/streams
+
+# Streams
+
+Describe the steps over a list or a range. The compiler turns the chain into one loop.
+
+## Chain some steps
+
+```
+fn main():
+    let total = stream(1..=10)
+        .filter(n => n % 2 == 0)
+        .map(n => n * n)
+        .fold(0, (sum, n) => sum + n)
+
+    print(total)  // 220
+```
+
+No list is built between the steps. Each number goes through the filter, the square and the sum before the next one starts.
+
+## The steps you can use
+
+| Step | What it does |
+| --- | --- |
+| `.filter(x => …)` | Keeps the values where the answer is `true` |
+| `.map(x => …)` | Changes each value |
+| `.take(n)` | Stops after `n` values |
+| `.skip(n)` | Leaves out the first `n` |
+| `.fold(start, (acc, x) => …)` | Reduces everything to one value |
+| `.collect()` | Gives you a list |
+| `.for_each(x => …)` | Runs something for each value |
+
+A chain ends with `fold`, `collect` or `for_each`, or you loop over it.
+
+## Collect or loop
+
+```
+fn main():
+    let names = ["Ana", "Luis", "Eva"]
+    let short = stream(names).filter(n => len(n) == 3).collect()
+    print(len(short))  // 2
+
+    for n in stream(1..=10).skip(7).take(2):
+        print(n)  // 8
+```
+
+## Stream your own types
+
+```
+struct Order:
+    item: String
+    total: Float
+
+fn main():
+    let orders = [Order("coffee", 4.5), Order("arepa", 6.0), Order("juice", 3.0)]
+    let spent = stream(orders)
+        .map(o => o.total)
+        .fold(0.0, (sum, t) => sum + t)
+    print("spent ${spent}")  // spent 13.5
+```
+
+## Limits today
+
+- A stream lives inside the function that builds it. Return a list from `collect()` when someone else needs the values.
+- Streams read lists and ranges. For live data, send messages to an [agent](https://mapanare.dev/docs/agents).
+
+---
+
+Source: https://mapanare.dev/docs/tensors
+
+# Tensors
+
+Numbers in rows and columns, with math on all of them at once.
+
+## Make one and read it
+
+```
+fn main():
+    let sales = Tensor<Float>[
+        [12.0, 15.0, 9.0],
+        [8.0, 11.0, 14.0]
+    ]
+
+    print("${sales[0, 2]}")  // 9
+    print("${sales.max()}")  // 15
+
+    let monday = sales[0, _]
+    print("${monday.sum()}")  // 36
+
+    let last_two = sales[_, 1..3]
+    print("${last_two.sum()}")  // 49
+```
+
+Separate the positions with commas. `_` takes a whole row or column, and a range takes part of one. A tensor holds `Float` or `Int` and can have any number of dimensions.
+
+## Do math on all of it
+
+`+`, `-`, `*` and `/` work number by number. A single number, or a row, stretches to fit the bigger side.
+
+```
+fn main():
+    let grid = Tensor<Float>[[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]]
+    let row = Tensor<Float>[1.0, 2.0, 3.0]
+
+    let sum = grid + row
+    print("${sum[1, 2]}")  // 5
+
+    let doubled = grid * 2.0
+    print("${doubled[1, 0]}")  // 4
+```
+
+| Method | What you get |
+| --- | --- |
+| `sum()` `mean()` | The total and the average |
+| `min()` `max()` | The smallest and the largest number |
+| `argmin()` `argmax()` | Where that number is, counting from 0 |
+| `reshape([2, 3])` | The same numbers in a new shape |
+| `view([3, 2])` | A new shape that shares the numbers with the original |
+
+## Change the shape
+
+```
+fn main():
+    let flat = Tensor<Int>[1, 2, 3, 4, 5, 6]
+    let grid = flat.reshape([2, 3])
+    print(grid[1, 0])  // 4
+
+    let mut board = Tensor<Int>[[1, 2], [3, 4]]
+    board[0, 1] = 9
+    print(board.argmax())  // 1
+```
+
+## Pass one to a function
+
+```
+fn normalize(t: Tensor<Float>) -> Tensor<Float>:
+    let low = t.min()
+    return (t - low) / (t.max() - low)
+
+fn main():
+    let scaled = normalize(Tensor<Float>[10.0, 20.0, 30.0])
+    print("${scaled[1]}")  // 0.5
+```
+
+## When shapes don't fit
+
+Shapes are checked while the program runs. Adding three numbers to two stops it with this message:
+
+```
+mapanare: tensor shapes not broadcast-compatible
+```
+
+## Limits today
+
+- The type says what a tensor holds, not its shape. `Tensor<Float>` covers every size.
+- There is no operator for matrix multiplication. `gpu_tensor_matmul` does it on a [GPU](https://mapanare.dev/docs/gpu).
+- Print the numbers you want. A whole tensor has no text form.
+
+---
+
+Source: https://mapanare.dev/docs/pipes
+
+# Pipes
+
+Pass a value through a chain of steps and read them in the order they happen.
+
+## Send a value along
+
+`x |> f` means `f(x)`. Each step gets what the one before it returned.
+
+```
+fn clean(text: String) -> String:
+    return text.trim().to_lower()
+
+fn words(text: String) -> List<String>:
+    return text.split(" ")
+
+fn count(items: List<String>) -> Int:
+    return len(items)
+
+fn main():
+    let n = "  La Barba Amarilla  " |> clean |> words |> count
+    print(n)  // 3
+```
+
+The compiler checks every joint. If `clean` returned a number, `words` would refuse it before the program runs.
+
+## Steps take one value
+
+Each step is the name of a function with a single parameter. Wrap the ones that need more.
+
+```
+fn discount(price: Int, percent: Int) -> Int:
+    return price - price * percent / 100
+
+fn members_price(price: Int) -> Int:
+    return discount(price, 20)
+
+fn main():
+    print(50 + 50 |> members_price)  // 80
+```
+
+Arithmetic goes first, so `50 + 50` is added before it enters the pipe.
+
+## Which tool for which chain
+
+- One value through several functions: `|>`.
+- Many values through the same steps: a [stream](https://mapanare.dev/docs/streams).
+- Steps that should run at the same time: [agents](https://mapanare.dev/docs/agents), passing each reply to the next.
+
+---
+
+Source: https://mapanare.dev/docs/targets
+
+# Compilation targets
+
+Where the compiler runs, and what it can build for.
+
+## Where the compiler runs
+
+The [download](https://mapanare.dev/download) has a ready compiler for these systems. `mnc build` makes a program for the one you are on.
+
+| System | Processor |
+| --- | --- |
+| Linux | x86-64 |
+| macOS | Apple silicon |
+| Windows | x86-64 |
+
+On Linux and macOS, building needs Clang or GCC installed. The Windows download brings its own.
+
+## Build for another system
+
+The `mapanare` command that comes with the compiler can target more than your own machine. Ask it for the list.
+
+```
 mapanare targets
-
-# Cross-compile
-mapanare build --target x86_64-linux src/main.mn
 ```
 
-### Package Management
+| Target | System |
+| --- | --- |
+| `x86_64-linux-gnu` | Linux |
+| `x86_64-windows-gnu` | Windows, with MinGW |
+| `x86_64-windows-msvc` | Windows, with Visual Studio |
+| `i686-windows-gnu` | 32-bit Windows, with MinGW |
+| `aarch64-apple-macos` | macOS on Apple silicon |
+| `aarch64-apple-ios` | iOS. See [mobile](https://mapanare.dev/docs/mobile) |
+| `aarch64-linux-android` | Android phones |
+| `x86_64-linux-android` | Android emulator |
+| `wasm32` and `wasm32-wasi` | Browsers and WASI. See [WebAssembly](https://mapanare.dev/docs/webassembly) |
 
-Mapanare uses git-based package management:
-
-```bash
-# Install a package
-mapanare install github.com/user/package
+```
+mapanare build hello.mn --target x86_64-windows-gnu -o hello.exe
 ```
 
-Packages are declared in `mapanare.toml`:
+You need the toolchain for that system, such as MinGW or the Android NDK. Without it you get an object file and a note about what is missing.
 
-```toml
+## Choose how to optimize
+
+| Command | What you get |
+| --- | --- |
+| `mnc run hello.mn` | The fastest build. The program itself isn't optimized |
+| `mnc build hello.mn --release` | The fastest program, optimized and stripped |
+| `mnc build hello.mn --small` | The smallest file |
+| `mnc build hello.mn --debug` | No optimization, symbols kept |
+
+## Build a library for another language
+
+`mapanare bind` compiles your `pub` functions into a shared library and writes the code to call them from Python, TypeScript, Go or Rust. For the library alone, use `mapanare build shapes.mn --lib`.
+
+```
+mapanare bind shapes.mn --lang python
+```
+
+---
+
+Source: https://mapanare.dev/docs/gpu
+
+# GPU
+
+Built-in functions that send list math to the graphics card.
+
+## Check for a card and use it
+
+```
+fn main():
+    if gpu_available():
+        print("Using " + gpu_device_name())
+        let sum = gpu_tensor_add([1.0, 2.0], [3.0, 4.0])
+        print("${sum[1]}")
+    else:
+        print("No GPU here")
+```
+
+There is nothing to import or turn on. The program looks for CUDA and Vulkan when it starts using these functions, so the same binary runs on machines with and without a card.
+
+## The functions
+
+| Function | What it does |
+| --- | --- |
+| `gpu_available()` | `true` when there is a card it can use |
+| `gpu_device_name()` | The name of the card |
+| `gpu_device_memory()` | Its memory |
+| `gpu_tensor_add(a, b)` | Adds two lists, number by number |
+| `gpu_tensor_sub(a, b)` | Subtracts |
+| `gpu_tensor_mul(a, b)` | Multiplies |
+| `gpu_tensor_div(a, b)` | Divides |
+| `gpu_tensor_matmul(a, b, m, k, n)` | Multiplies an `m × k` matrix by a `k × n` one |
+
+They take and return `List<Float>`. A matrix goes in as one list, row after row.
+
+```
+fn main():
+    let a = [1.0, 2.0,
+             3.0, 4.0]
+    let identity = [1.0, 0.0,
+                    0.0, 1.0]
+    let result = gpu_tensor_matmul(a, identity, 2, 2, 2)
+    print("${result[3]}")  // 4
+```
+
+## When it helps
+
+Each call copies the numbers to the card and back. For short lists the copy usually costs more than the math, so a [tensor](https://mapanare.dev/docs/tensors) on the CPU is quicker. Large matrix products are where a card pays off.
+
+## Limits today
+
+- `@gpu`, `@cuda` and `@vulkan` don't move a function to the card. The compiler accepts them and runs the function on the CPU.
+- `Tensor` math runs on the CPU. Only the functions above use the card.
+- Call `gpu_available()` first. The others need a card.
+
+---
+
+Source: https://mapanare.dev/docs/webassembly
+
+# WebAssembly
+
+Compile a program to run in a browser or under WASI. This backend covers less of the language than the native one.
+
+## Compile a program
+
+```
+fn fib(n: Int) -> Int:
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fn main():
+    print("fib(10) = ${fib(10)}")  // fib(10) = 55
+```
+
+```
+mapanare emit-wasm fib.mn -o fib.wat
+```
+
+This writes WebAssembly text. Add `--binary` to also get a `.wasm` file, which needs `wat2wasm` from the WebAssembly Binary Toolkit.
+
+## Run it outside a browser
+
+With `--wasi` the program prints through the standard system interface, so runtimes such as Wasmtime can run it.
+
+```
+mapanare emit-wasm --wasi fib.mn -o fib.wat
+wat2wasm fib.wat -o fib.wasm
+wasmtime fib.wasm
+```
+
+## Run it in a page
+
+The module imports its print functions from `env`, so your page provides them. Text arrives as a position and a length in the module's memory.
+
+```
+const text = (at, size) =>
+  new TextDecoder().decode(new Uint8Array(app.exports.memory.buffer, at, size));
+
+const env = {
+  console_log_str: (at, size) => console.log(text(at, size)),
+  console_log_i32: console.log,
+  console_log_i64: console.log,
+  console_log_f64: console.log,
+  console_log_bool: (value) => console.log(value === 1),
+  console_log_newline: () => {},
+  abort: (at, size) => { throw new Error(text(at, size)); },
+};
+
+const { instance: app } = await WebAssembly.instantiateStreaming(fetch("fib.wasm"), { env });
+app.exports.main();
+```
+
+[The example page](https://github.com/Mapanare-Research/Mapanare/tree/main/examples/wasm) in the repository is a fuller host.
+
+## What works
+
+- Every change to the compiler builds and runs the repository's WebAssembly examples under Wasmtime. They use functions, recursion, loops and text.
+- Tensors don't work, and neither do streams over a range.
+- Copies of a list share their elements here. In a native program they don't.
+- Some code compiles with the line `Unhandled MIR instruction`. That output is incomplete, so don't ship it.
+
+Test the module itself before you rely on it, even when the program works with `mnc run`.
+
+---
+
+Source: https://mapanare.dev/docs/mobile
+
+# Mobile
+
+Compile functions for iOS and Android and call them from a Swift or Kotlin app. This part is experimental.
+
+## What to expect
+
+You write the app in Swift or Kotlin and put the work in a Mapanare library. There is no way to build the screens in Mapanare.
+
+- Android builds are compiled for both processors on every change to the compiler, but not run on a device.
+- iOS builds are not tested automatically.
+
+## Write the library
+
+Mark the functions the app will call with `pub`.
+
+```
+pub fn reward(score: Int) -> Int:
+    if score > 50:
+        return 100
+    return score * 2
+```
+
+## Build for Android
+
+Install the Android NDK and put its compilers on your PATH. Then build one library for phones and one for the emulator.
+
+```
+mapanare build rewards.mn --lib --target aarch64-linux-android -o librewards.so
+mapanare build rewards.mn --lib --target x86_64-linux-android -o librewards-x64.so
+```
+
+Copy the first to `app/src/main/jniLibs/arm64-v8a/` in your Android Studio project.
+
+## Build for iOS
+
+This needs a Mac with Xcode.
+
+```
+mapanare build rewards.mn --lib --target aarch64-apple-ios -o librewards.a
+```
+
+Add the library to the Xcode project and declare its functions in the bridging header.
+
+## What changes on a phone
+
+The runtime uses less memory, and agents take turns instead of interrupting each other.
+
+| Setting | Phone | Computer |
+| --- | --- | --- |
+| Memory block | 4 KB | 8 KB |
+| Messages an agent can queue | 64 | 256 |
+| Shared text table | 4,096 entries | 65,536 entries |
+
+The [example apps](https://github.com/Mapanare-Research/Mapanare/tree/main/examples/experimental/mobile) show the Swift and Kotlin side. Their Mapanare code uses an older syntax and needs updating before it compiles.
+
+---
+
+Source: https://mapanare.dev/docs/cli
+
+# Command line
+
+mnc compiles and runs. mapanare, which comes with it, looks after packages and everything around the code.
+
+## Run and build
+
+| Command | What it does |
+| --- | --- |
+| `mnc hello.mn` | Compiles and runs the file. Same as `mnc run hello.mn` |
+| `mnc run hello.mn one two` | Passes `one two` on to the program |
+| `mnc build hello.mn -o hello` | Makes a program you can keep and share |
+| `mnc check hello.mn` | Lists every error without building |
+| `mapanare check --all` | Checks every `.mn` file under the current folder |
+
+Add `--release` to `mnc build` for speed, `--small` for size or `--debug` to keep symbols.
+
+## Test, prove and tidy
+
+| Command | What it does |
+| --- | --- |
+| `mnc test sums.mn` | Runs the functions marked [`@test`](https://mapanare.dev/docs/decorators) |
+| `mnc prove reward.mn` | Checks contracts and shows an input that breaks them |
+| `mnc fmt hello.mn` | Turns old `{ }` blocks into indented ones and tidies line endings |
+| `mnc fmt --check .` | Only says which files would change. Good for CI |
+| `mapanare lint hello.mn` | Finds unused names, unreachable code and similar |
+| `mapanare lint --fix hello.mn` | Fixes the simple ones |
+
+## Start a project
+
+```
+mnc init shop
+cd shop
+mnc run main.mn
+```
+
+You get `main.mn`, `mapanare.toml`, a README and a `.gitignore`. Add `--docker` for a Dockerfile too.
+
+## Use proved functions as tools
+
+`mnc tool register` proves a function, compiles it and saves it under a name that an AI agent or a script can call.
+
+```
+mnc tool register reward reward.mn
+mnc tool list
+mnc tool run reward '{"x": 21}'
+```
+
+## Packages
+
+| Command | What it does |
+| --- | --- |
+| `mapanare search json` | Looks in the registry |
+| `mapanare install` | Installs what `mapanare.toml` asks for |
+| `mapanare install name@1.2.0` | Installs one package |
+| `mapanare login` | Signs you in with GitHub |
+| `mapanare publish` | Publishes the project in this folder |
+
+More in [package manager](https://mapanare.dev/docs/package-manager).
+
+## Work with other languages and targets
+
+| Command | What it does |
+| --- | --- |
+| `mapanare transpile app.py` | Translates Python or PHP into Mapanare |
+| `mapanare bind lib.mn --lang python` | Writes code to call your library from Python, TypeScript, Go or Rust |
+| `mapanare build app.mn --target …` | Builds for [another system](https://mapanare.dev/docs/targets) |
+| `mapanare emit-wasm app.mn` | Compiles to [WebAssembly](https://mapanare.dev/docs/webassembly) |
+| `mapanare doc lib.mn` | Makes an HTML page from `///` comments |
+
+## The rest
+
+- `mnc lsp` starts the language server for your editor.
+- `mnc emit-llvm hello.mn` shows the LLVM code behind a program.
+- `mnc cache stats` and `mnc cache clean` look after the build cache.
+- `mnc version` prints the version, and `mnc help build` explains one command.
+
+---
+
+Source: https://mapanare.dev/docs/standard-library
+
+# Standard library
+
+Modules that come with the compiler. Import the ones you use, nothing to install.
+
+## Files
+
+Anything that touches the disk returns a [`Result`](https://mapanare.dev/docs/error-handling), because the disk can say no.
+
+```
+import fs {write_file, append_file, read_lines, exists}
+
+fn main():
+    write_file("/tmp/notes.txt", "buy coffee\n")
+    append_file("/tmp/notes.txt", "call Ana\n")
+
+    match read_lines("/tmp/notes.txt"):
+        Ok(lines) => print(lines[1])  // call Ana
+        Err(_) => print("could not read the notes")
+    print(exists("/tmp/nothing.txt"))  // false
+```
+
+Also `read_file`, `list_dir`, `walk`, `mkdir_all`, `copy`, `rename`, `remove` and `file_size`.
+
+## JSON and CSV
+
+`from_json::<T>` reads JSON straight into a struct. If a field is missing or has the wrong type, the error says which one.
+
+```
+import encoding::json
+
+struct User:
+    name: String
+    age: Int
+
+fn main():
+    match from_json::<User>("{\"name\": \"Ana\", \"age\": 30}"):
+        Ok(user) => print(user.name)  // Ana
+        Err(e) => print(e.message)
+    match from_json::<User>("{\"name\": \"Luis\"}"):
+        Ok(user) => print(user.name)
+        Err(e) => print(e.message)  // missing field 'age'
+```
+
+Use `decode` when you don't know the shape, and `encode` or `encode_pretty` to write JSON back out.
+
+```
+import encoding::csv
+
+fn main():
+    match csv::parse("name,age\nAna,30\nLuis,25"):
+        Ok(table) =>:
+            for row in table.rows:
+                print(row[0] + " is " + row[1])  // Ana is 30
+        Err(_) => print("could not read the table")
+```
+
+## Math and sorting
+
+```
+import math {sqrt, pi, mean, clamp_int}
+import sort {sort_ints}
+
+fn main():
+    print("${sqrt(144.0)}")  // 12
+    print("${mean([2.0, 4.0, 9.0])}")  // 5
+    print(clamp_int(140, 0, 100))  // 100
+
+    let scores = [9, 2, 7]
+    print(sort_ints(scores)[0])  // 2
+    print(scores[0])  // 9
+    print(pi() > 3.14)  // true
+```
+
+`sort_ints` gives you a new list and leaves yours as it was. `math` also has `pow`, `sin`, `cos`, `log`, `floor`, `ceil`, `median`, `stddev` and `percentile`.
+
+## Dates and time
+
+```
+import time {date_new, date_to_iso, is_leap_year, format_duration_ms}
+
+fn main():
+    match date_new(2028, 2, 29):
+        Ok(day) => print(date_to_iso(day))  // 2028-02-29
+        Err(reason) => print(reason)
+    print(is_leap_year(2028))  // true
+    print(format_duration_ms(1500))  // 1.5s
+```
+
+`stopwatch_new`, `stopwatch_start` and `stopwatch_elapsed_ms` measure how long something takes. `delay_ms` waits.
+
+## Text patterns
+
+```
+import text::regex {Regex, regex_is_match, regex_replace_all}
+
+fn main():
+    match Regex::compile("[0-9]+"):
+        Ok(digits) =>:
+            print(regex_is_match(digits, "room 42"))  // true
+            print(regex_replace_all(digits, "room 42", "#"))  // room #
+        Err(_) => print("that pattern isn't valid")
+```
+
+## Web requests
+
+```
+import net::http {get}
+
+fn main():
+    match get("https://mapanare.dev/api/packages"):
+        Ok(reply) => print("status ${reply.status_code}")
+        Err(_) => print("could not connect")
+```
+
+`post`, `put`, `patch` and `delete` take the body as text. For the other side, `net::http::router` matches paths to handler names and `net::websocket` keeps a connection open.
+
+## Databases
+
+```
+import db::sqlite {sqlite_connect, exec, query_simple}
+
+fn main():
+    match sqlite_connect(":memory:"):
+        Ok(db) =>:
+            exec(db, "create table people (name text, age int)")
+            exec(db, "insert into people values ('Ana', 30)")
+            match query_simple(db, "select name from people"):
+                Ok(found) => print(len(found.rows))  // 1
+                Err(_) => print("the query failed")
+        Err(_) => print("could not open the database")
+```
+
+Use `query` and `execute` with a list of values when any part comes from a user. `db::postgres` and `db::redis` connect to a server you already run.
+
+## Language models
+
+`fixture` answers from a file, so you can test a program that asks a model without a key or a connection.
+
+```
+import ai::llm {fixture, ask, error_message}
+import fs {write_file}
+
+fn main():
+    write_file("/tmp/reply.txt", "Hola, Ana")
+    let model = fixture("/tmp/reply.txt")
+
+    match ask(model, "Greet Ana in Spanish"):
+        Ok(reply) => print(reply)  // Hola, Ana
+        Err(e) => print(error_message(e))
+```
+
+Swap `fixture` for `openai`, `anthropic`, `groq` or `ollama` to ask a real one. `ai::embedding` and `ai::rag` help you search your own documents.
+
+## All the modules
+
+| Module | What it's for |
+| --- | --- |
+| `fs` | Files and folders |
+| `math` `sort` `packed` | Numbers, sorting and compact number buffers |
+| `time` | Dates, durations and stopwatches |
+| `log` | Log lines with levels |
+| `text::regex` `text::string_utils` | Patterns and text helpers |
+| `encoding::json` `csv` `toml` `yaml` | Reading and writing data formats |
+| `net::http` `net::websocket` | Requests, routing and sockets |
+| `db::sqlite` `postgres` `redis` `kv` | Databases and key-value stores |
+| `ai::llm` `ask` `embedding` `rag` | Models, embeddings and document search |
+
+## Not importable in 5.63.0
+
+- `crypto`: its functions aren't public yet, so an import finds nothing. `net::http::auth` and `net::http::session` depend on it and don't compile.
+- `db::embedded_kv` and `ai::ask_cache`: each one calls a function it can't reach.
+- `agent::…`: `agent` is a keyword, so the native compiler can't read the import.
+- `gpu::device`, `gpu::kernel` and `gpu::tensor`: use the built-in [GPU functions](https://mapanare.dev/docs/gpu).
+
+---
+
+Source: https://mapanare.dev/docs/package-manager
+
+# Package manager
+
+Share code through the registry and pin what your project uses. It is part of the mapanare command.
+
+## Install a package
+
+```
+mapanare search json
+mapanare install name
+mapanare install name@1.2.0
+```
+
+Files go to `mn_modules/` in your project, and `mapanare.lock` records the exact versions and checksums. Commit the lock file so everyone gets the same ones. A download whose checksum doesn't match is refused.
+
+The registry is new. See what is there on the [packages page](https://mapanare.dev/packages).
+
+## Describe your project
+
+`mnc init` writes this file for you. `mapanare install` with no name installs everything under `dependencies`.
+
+```
+[package]
+name = "shop"
+version = "0.1.0"
+description = "Prices and orders"
+license = "MIT"
+entry = "main.mn"
+
 [dependencies]
-my-lib = { git = "https://github.com/user/my-lib" }
+json = "^1.0.0"
+money = "~2.1.0"
 ```
+
+| You write | You accept |
+| --- | --- |
+| `^1.2.3` | 1.2.3 up to, but not including, 2.0.0 |
+| `~1.2.3` | 1.2.3 up to, but not including, 1.3.0 |
+| `>=1.0.0,<2.0.0` | Anything in that range |
+| `1.2.3` | Only that version |
+| `*` | The latest |
+
+## Install from Git
+
+```
+mapanare install mylib --git https://github.com/user/mylib.git --branch main
+```
+
+## Publish yours
+
+```
+mapanare login
+mapanare publish
+```
+
+- `login` opens GitHub in your browser and saves a token in `~/.mapanare/token`.
+- `publish` raises the last number of the version. Use `--minor`, `--major` or `--no-bump` to choose.
+- It uploads `mapanare.toml`, your `.mn` files, the README and the license. Hidden folders and `mn_modules/` stay out.
+
+In CI, set `MAPANARE_TOKEN` instead of logging in.
 
 ---
 
-# 18. Standard Library
+Source: https://mapanare.dev/docs/version-manager
 
-### std::math
+# Version manager
 
-```mn
-import std::math
+Keep several versions side by side with mapanare-up, a small script the installer adds on Linux and macOS.
 
-let root = Math::sqrt(144.0)       // 12.0
-let clamped = Math::clamp(x, 0, 100)
-let power = Math::pow(2.0, 10.0)   // 1024.0
-let sine = Math::sin(Math::pi() / 2.0)
+## Install and switch
+
+| Command | What it does |
+| --- | --- |
+| `mapanare-up install latest` | Installs the newest release |
+| `mapanare-up install 5.54.1` | Installs that release |
+| `mapanare-up list` | Shows what you have |
+| `mapanare-up default 5.54.1` | Chooses the version to use |
+| `mapanare-up current` | Says which one is active |
+| `mapanare-up uninstall 5.54.1` | Removes it |
+| `mapanare-up update` | Updates the script itself |
+
+Versions live in `~/.mapanare/versions`. The script downloads them from the [releases page](https://github.com/Mapanare-Research/Mapanare/releases).
+
+## Pin a project
+
+Put the version in a file called `.mapanare-version` at the top of the project. The `mapanare` command looks for it in the current folder and every folder above.
+
+```
+echo 5.54.1 > .mapanare-version
 ```
 
-| Category | Functions |
-|----------|-----------|
-| Basic | abs, clamp, lerp, min, max |
-| Powers | sqrt, pow, log, log2, log10, exp |
-| Trig | sin, cos, tan, asin, acos, atan, atan2 |
-| Rounding | floor, ceil, round, trunc |
-| Statistics | sum, mean, median, variance, stddev, percentile |
-| Constants | pi(), e(), tau() |
+Without that file it uses the `MAPANARE_VERSION` variable, and then your default.
 
-### std::io
+## Limits today
 
-```mn
-import std::io { read_file, write_file }
-
-let content = read_file("data.txt")?
-write_file("output.txt", "processed: " + content)?
-
-// Agent-based I/O for streaming
-import std::io { FileReader, FileWriter }
-
-let reader = spawn FileReader("large_file.csv")
-let writer = spawn FileWriter("output.csv")
-```
-
-### std::http
-
-```mn
-import std::http { get, post }
-
-let response = get("https://api.example.com/data")?
-print(response.body)
-
-let result = post("https://api.example.com/submit", body)?
-```
-
-### std::time
-
-```mn
-import std::time { delay, stopwatch, interval }
-
-delay(1000)  // sleep 1 second
-
-let sw = stopwatch()
-// ... some work ...
-let elapsed = sw.elapsed()  // milliseconds
-
-// Periodic execution
-let tick = interval(5000)  // every 5 seconds
-```
-
-### std::text
-
-```mn
-import std::text
-
-let upper = text::to_upper("hello")       // "HELLO"
-let slug = text::slugify("Hello World!")   // "hello-world"
-let parts = text::split("a,b,c", ",")     // ["a", "b", "c"]
-let joined = text::join(parts, " | ")     // "a | b | c"
-let trimmed = text::trim("  hello  ")     // "hello"
-```
-
-### std::log
-
-```mn
-import std::log
-
-log::info("server started", port: 8080)
-log::warn("high memory usage", percent: 92)
-log::error("connection failed", host: "db.local")
-```
+- On Linux and macOS it switches `mapanare` but not `mnc`. To change `mnc`, run the [installer](https://mapanare.dev/download) again for the version you want.
+- On Windows, get `mapanare-up.ps1` from the [repository](https://github.com/Mapanare-Research/Mapanare/tree/main/packaging). It keeps both programs together.
 
 ---
 
-# 19. Benchmarks
+Source: https://mapanare.dev/benchmarks
 
-### Execution Performance
+# Benchmarks
 
-Mapanare native (LLVM) vs Python. The transpiler runs at Python-comparable speed; the LLVM backend delivers native performance.
+Eight small programs, written the same way in five languages and timed on one machine. Mapanare is the fastest on five of them and the slowest on one. Pick one and watch it run.
 
-| Benchmark | MN (Transpile) | MN (Native) | Python | Speedup |
-|-----------|----------------|-------------|--------|---------|
-| Fibonacci (n=35) | 1.21s | 0.045s | 1.189s | 26.5x |
-| Stream Pipeline (1M items) | 1.11s | 0.017s | 1.034s | 62.8x |
-| Matrix Multiply (100x100) | 0.177s | 0.020s | 0.456s | 22.9x |
+Count how often each byte appears in a file that is mostly zeros.
 
-### Code Expressiveness
+Mapanare
 
-Lines of code per benchmark. Fewer lines means fewer tokens, more context window for AI, and less room for bugs.
+29.55 ms
 
-| Benchmark | Mapanare | Python | Go | Rust |
-|-----------|----------|--------|----|------|
-| Fibonacci | 10 | 12 | 18 | 23 |
-| Message Passing | 18 | 28 | 27 | 32 |
-| Stream Pipeline | 10 | 17 | 18 | 20 |
-| Matrix Multiply | 14 | 21 | 37 | 33 |
+Rust
 
----
+81.85 ms
 
-# 20. Design Principles
+C with GCC
 
-1. **AI-native primitives** — Agents, signals, streams, and tensors are language constructs the compiler understands, optimizes, and type-checks. Not library calls.
+82.96 ms
 
-2. **Always compiled** — Two targets: transpile to Python for ecosystem compatibility, or compile to native binaries via LLVM for production speed (22-63x faster than Python).
+C with Clang
 
-3. **Familiar syntax** — Draws from Rust (enums, match, ownership ideas), TypeScript (type annotations), and Python (readability). Minimal learning curve for experienced developers.
+88.24 ms
 
-4. **Type-safe with inference** — Static types catch errors at compile time. Type inference reduces annotation burden. Types where they clarify, inference elsewhere.
+Rattle
 
-5. **No OOP** — No classes, no inheritance, no virtual methods. Structs, enums, and pattern matching produce cleaner, more correct code — especially when AI generates it. Less ambiguity means less hallucination.
+84.52 ms
 
-6. **Concurrency via agents** — No raw threads, no shared mutable state. Agents communicate through typed channels. The compiler verifies message flow.
+**Mapanare finishes first. Rust comes next and takes 2.8 times as long.**Shorter is faster. Played back about 36 times slower than it ran.
 
-7. **Error handling as values** — No exceptions, no null. `Result<T, E>` and `Option<T>` with the `?` operator for concise error propagation.
+## Same code, seven releases later
 
-8. **Stream fusion** — Adjacent stream operations (map, filter, take) fuse into a single pass at compile time. Zero-overhead abstractions.
+One Mapanare program was timed with every release from 5.56 to 5.62, and all seven reports were finished on December 22, 2026. Nobody touched the loops being timed. Only the compiler changed, and the image blur went from 97 milliseconds to 5.
 
-9. **Compile-time tensor shapes** — Tensor dimensions are part of the type system. Shape mismatches are caught before runtime.
+The compiler now recognizes common loops and replaces them with tuned versions. The program checks that the swap is safe before using it. If it isn't, your loop runs as you wrote it.
 
-10. **Declarative pipelines** — The `pipe` keyword composes agents into type-checked multi-stage pipelines. Data flow is verified by the compiler.
+020406080
+
+MapanareRust
+
+**5.62**Mapanare 4.94 msRust 1.41 ms
+
+The compiler recognizes merge passes and 3 x 3 averages, and swaps in tuned versions.
+
+```
+while x < w - 1:
+    let p: Int = y * w + x + 12
+    let above: Int = file.byte_at(p - w - 1) + file.byte_at(p - w) + file.byte_at(p - w + 1)
+    let middle: Int = file.byte_at(p - 1) + file.byte_at(p) + file.byte_at(p + 1)
+    let below: Int = file.byte_at(p + w - 1) + file.byte_at(p + w) + file.byte_at(p + w + 1)
+    pixels[p - 12] = (above + middle + below) / 9
+    x = x + 1
+```
+
+Show all seven releases as a table
+
+| Task, in milliseconds | Language | 5.56 | 5.57 | 5.58 | 5.59 | 5.60 | 5.61 | 5.62 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Histogram, mostly zeros | Mapanare | 101.13 | 80.50 | 29.43 | 28.07 | 32.08 | 28.23 | 29.55 |
+|  | Rust | 86.09 | 84.71 | 81.52 | 80.20 | 87.33 | 78.38 | 81.85 |
+| Search 4,096 keys | Mapanare | 25.59 | 25.79 | 25.06 | 25.27 | 24.81 | 7.71 | 9.05 |
+|  | Rust | 21.42 | 20.36 | 20.44 | 20.37 | 20.01 | 19.99 | 21.37 |
+| Search 16.7 million keys | Mapanare | 629.46 | 681.05 | 374.38 | 480.90 | 468.85 | 135.25 | 142.53 |
+|  | Rust | 341.14 | 435.49 | 249.71 | 303.71 | 340.16 | 266.75 | 330.10 |
+| Merge sort, ordered IDs | Mapanare | 25.15 | 29.20 | 19.21 | 19.86 | 19.59 | 20.84 | 11.26 |
+|  | Rust | 21.20 | 19.63 | 17.89 | 19.34 | 17.54 | 19.58 | 20.72 |
+| Merge sort, random IDs | Mapanare | 78.98 | 81.95 | 76.96 | 78.83 | 73.36 | 73.91 | 47.45 |
+|  | Rust | 74.74 | 74.38 | 73.24 | 72.36 | 69.75 | 70.14 | 76.05 |
+| Histogram, uniform bytes | Mapanare | 98.64 | 30.03 | 15.56 | 17.17 | 16.41 | 16.61 | 16.69 |
+|  | Rust | 22.86 | 24.47 | 23.70 | 24.56 | 25.77 | 25.72 | 25.02 |
+| Sum 2 million CSV rows | Mapanare | 38.11 | 16.27 | 16.57 | 14.42 | 13.83 | 14.45 | 16.64 |
+|  | Rust | 18.44 | 18.11 | 18.55 | 18.41 | 17.61 | 18.10 | 18.67 |
+| Blur a 4K image | Mapanare | 97.35 | 33.79 | 31.91 | 31.39 | 33.12 | 34.62 | 4.94 |
+|  | Rust | 1.75 | 1.63 | 1.30 | 1.49 | 1.39 | 1.27 | 1.41 |
+
+## All eight against one language
+
+Compare with
+
+| Task | slowersame as Rustfaster | Mapanare | Rust |
+| --- | --- | --- | --- |
+| Histogram, mostly zeros | 2.8x faster | 29.6 ms | 81.8 ms |
+| Search 4,096 keys | 2.4x faster | 9.1 ms | 21.4 ms |
+| Search 16.7 million keys | 2.3x faster | 142.5 ms | 330.1 ms |
+| Merge sort, ordered IDs | 1.8x faster | 11.3 ms | 20.7 ms |
+| Merge sort, random IDs | 1.6x faster | 47.5 ms | 76.0 ms |
+| Histogram, uniform bytes | 1.5x faster | 16.7 ms | 25.0 ms |
+| Sum 2 million CSV rows | 1.1x faster | 16.6 ms | 18.7 ms |
+| Blur a 4K image | 3.5x slower | 4.9 ms | 1.4 ms |
+
+Mapanare has the lower median on 7 of 8 against Rust. Bars use a log scale, so twice as fast and twice as slow are the same length.
+
+## Every number
+
+Median milliseconds over eight runs. The fastest in each row is marked.
+
+| Task | Mapanare | Rust | C with GCC | C with Clang | Rattle |
+| --- | --- | --- | --- | --- | --- |
+| Histogram, mostly zeros | 29.55 | 81.85 | 82.96 | 88.24 | 84.52 |
+| Search 4,096 keys | 9.05 | 21.37 | 22.94 | 21.35 | 22.16 |
+| Search 16.7 million keys | 142.53 | 330.10 | 298.95 | 255.57 | 368.97 |
+| Merge sort, ordered IDs | 11.26 | 20.72 | 11.60 | 14.70 | 15.53 |
+| Merge sort, random IDs | 47.45 | 76.05 | 66.25 | 64.92 | 69.78 |
+| Histogram, uniform bytes | 16.69 | 25.02 | 19.13 | 15.91 | 17.23 |
+| Sum 2 million CSV rows | 16.64 | 18.67 | 16.85 | 20.66 | 16.53 |
+| Blur a 4K image | 4.94 | 1.41 | 1.17 | 1.04 | 1.50 |
+
+## The same jobs with the standard library
+
+The chart above keeps the algorithm fixed. In real code you would call the library, and the blur stops being a problem.
+
+| Task | Same algorithm | Library call | Rust | What runs |
+| --- | --- | --- | --- | --- |
+| Blur a 4K image | 4.94 | 1.12 | 1.34 | blur3_u8 from the packed module |
+| Sort random IDs | 47.45 | 14.14 | 13.51 | sort_ints, against Rust's sort_unstable |
+| Search 4,096 keys | 9.05 | 6.02 | 20.45 | u32_lower_bounds from the packed module |
+| Search 16.7 million keys | 142.53 | 101.34 | 368.53 | u32_lower_bounds from the packed module |
+
+The blur row prepares its output buffer before the clock starts, in both languages. With allocation included, Mapanare takes 2.41 ms and trails.
+
+## Where Mapanare loses
+
+- **The image blur.** Written by hand, it takes 4.94 ms against 1.41 in Rust. The loop writes each pixel as a 64-bit number, which is eight bytes. The library filter writes one.
+- **Building.** The test program took 132 ms to build with Mapanare, 130 with Rust, 81 with Clang, 46 with GCC and 31 with Rattle.
+- **Two steps back in 5.62.** In a side-by-side run with 5.61, the CSV sum went from 15.3 to 16.7 ms and the large search from 182 to 208.
+- **Sorted data.** Rust's own sort sees that a list is already in order and finishes in 0.3 ms. Mapanare's library sort takes 3.3 because it returns a new list.
+
+## How it was measured
+
+- Mapanare 5.62.0 (the self-hosted compiler), Rust 1.94.1, GCC 13.3 and Clang 18.1.3.
+- One core of a Ryzen 9 7950X, on Ubuntu 24.04 under WSL2. Eight trials, each with a different seed.
+- Rattle is Arjay McCandless's language. The tasks, the data generator and the C and Rust sources come from the [published comparison](https://github.com/arjaythedev/rattle-rust-c-benchmarks).
+- Every program's output was checked against a reference by length and SHA-256.
+- The seven reports hold 7,904 timings. Gaps of a few percent are noise, so treat them as ties.
+- The clock leaves out process start, file reads and writing results.
+
+One machine is one data point. The [source, raw CSV files and steps to repeat it](https://github.com/Mapanare-Research/Mapanare/tree/main/benchmarks/cross_language/matched) are in the repository, along with older comparisons against Python and Go.
